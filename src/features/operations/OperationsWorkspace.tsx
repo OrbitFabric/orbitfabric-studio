@@ -96,7 +96,7 @@ export function OperationsWorkspace({
       </div>
 
       <OperationalStateMap
-        missionKey={`${session.source.missionDir}:${session.snapshot.mission?.id ?? "unknown"}`}
+        missionKey={`${session.sessionId}:${session.generation}:${session.source.missionDir}:${session.snapshot.mission?.id ?? "unknown"}`}
         model={model}
         selectedModeId={selectedMode}
         onSelectMode={(mode) => onSelectMode(mode.ref)}

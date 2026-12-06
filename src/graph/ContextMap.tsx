@@ -91,7 +91,7 @@ function ContextMapInner({
   // Preserve user-chosen Context Map expansion across section unmounts only
   // inside the current Mission generation's ephemeral presentation memory.
   const [expanded, setExpanded] = usePresentationMemory<ReadonlySet<EntityKey>>(
-    `relations:expanded:${rootKey}`,
+    `relations:expanded:${session.sessionId}:${session.generation}:${rootKey}`,
     initialContextExpansion(root),
   );
   const [layout, setLayout] = useState<ContextGraphLayout | null>(null);
@@ -388,7 +388,7 @@ function ContextMapInner({
         ) : null}
 
         <ContextFlowCanvas
-          missionKey={`${session.source.missionDir}:${session.snapshot.mission?.id ?? "unknown"}`}
+          missionKey={`${session.sessionId}:${session.generation}:${session.source.missionDir}:${session.snapshot.mission?.id ?? "unknown"}`}
           rootKey={rootKey}
           nodes={nodes}
           edges={edges}
