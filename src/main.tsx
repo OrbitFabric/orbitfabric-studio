@@ -32,3 +32,10 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 import "./styles/experience.css";
 
 import "./styles/visual-workbench.css";
+import "./styles/dark-dimmed-preview.css";
+
+// Explicit REGIA Decision 024 preview only. Default theme is unchanged.
+if (import.meta.env.VITE_STUDIO_VISUAL_IDENTITY === "dark-dimmed") {
+  document.documentElement.dataset.studioVisualIdentity = "dark-dimmed";
+}
+
