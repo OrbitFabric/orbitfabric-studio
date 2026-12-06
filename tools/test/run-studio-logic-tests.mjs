@@ -34,6 +34,7 @@ try {
 
   const tests = [
     "tests/studio-logic/visual-slice.test.mjs",
+    "tests/studio-logic/dark-dimmed-preview.test.mjs",
     "tests/studio-logic/ux-second-pass.test.mjs",
     "tests/studio-logic/experience-continuation.test.mjs",
     "tests/studio-logic/investigation.test.mjs",
