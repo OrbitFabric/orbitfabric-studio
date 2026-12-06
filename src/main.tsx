@@ -18,6 +18,11 @@ import "./styles/scenarios.css";
 import "./styles/evidence.css";
 import "./styles/family-markers.css";
 
+// Apply the preview theme before React mounts to avoid a mixed-color first frame.
+if (import.meta.env.VITE_STUDIO_VISUAL_IDENTITY === "fieldbook-v2") {
+  document.documentElement.dataset.studioVisualIdentity = "fieldbook-v2";
+}
+
 // Studio owns contextual actions. Never expose the browser/WebView menu.
 document.addEventListener("contextmenu", (event) => {
   event.preventDefault();
@@ -35,6 +40,4 @@ import "./styles/visual-workbench.css";
 // REGIA Decision 023. Opt-in visual preview only: the published dark UI remains default.
 import "./styles/fieldbook-v2.css";
 
-if (import.meta.env.VITE_STUDIO_VISUAL_IDENTITY === "fieldbook-v2") {
-  document.documentElement.dataset.studioVisualIdentity = "fieldbook-v2";
-}
+
