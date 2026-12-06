@@ -32,3 +32,9 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 import "./styles/experience.css";
 
 import "./styles/visual-workbench.css";
+// REGIA Decision 023. Opt-in visual preview only: the published dark UI remains default.
+import "./styles/fieldbook-v2.css";
+
+if (import.meta.env.VITE_STUDIO_VISUAL_IDENTITY === "fieldbook-v2") {
+  document.documentElement.dataset.studioVisualIdentity = "fieldbook-v2";
+}
