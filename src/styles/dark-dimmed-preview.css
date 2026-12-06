@@ -1,0 +1,431 @@
+/*
+ * REGIA Decision 024: GitHub Dark Dimmed-inspired Studio visual candidate.
+ * NOT GitHub product UI, not an imported third-party theme. Style only.
+ * OPT-IN: VITE_STUDIO_VISUAL_IDENTITY=dark-dimmed npm run tauri:dev
+ * The accepted official dark UI remains the unmodified default.
+ * Import this LAST, after visual-workbench.css. Preserve Core/adapter authority.
+ */
+:root[data-studio-visual-identity="dark-dimmed"] {
+  color-scheme: dark;
+  --dd-canvas: #22272e;
+  --dd-surface: #2d333b;
+  --dd-raised: #373e47;
+  --dd-inset: #262c34;
+  --dd-hover: #3b4653;
+  --dd-line: #535e6c;
+  --dd-strong-line: #758595;
+  --dd-text: #e6edf3;
+  --dd-secondary: #c1ccd9;
+  --dd-muted: #a4b2c2;
+  --dd-blue: #539bf5;
+  --dd-blue-strong: #80b7fc;
+  --dd-selected: #29496d;
+  --dd-green: #80c98b;
+  --dd-green-inset: #293d34;
+  --dd-yellow: #e0b76a;
+  --dd-yellow-inset: #443b2b;
+  --dd-red: #ef8581;
+  --dd-red-inset: #453237;
+
+  --bg-canvas: var(--dd-canvas);
+  --bg-surface: var(--dd-surface);
+  --bg-raised: var(--dd-raised);
+  --bg-hover: var(--dd-hover);
+  --bg-selected: var(--dd-selected);
+  --bg-panel: var(--dd-surface);
+  --line-subtle: var(--dd-line);
+  --line-strong: var(--dd-strong-line);
+  --text-primary: var(--dd-text);
+  --text-secondary: var(--dd-secondary);
+  --text-muted: var(--dd-muted);
+  --text-code: #a7ccfb;
+  --accent: var(--dd-blue);
+  --accent-strong: var(--dd-blue-strong);
+  --warning: var(--dd-yellow);
+  --danger: var(--dd-red);
+  --success: var(--dd-green);
+
+  --workbench-canvas: var(--dd-canvas);
+  --workbench-overlay: #22272ee8;
+  --workbench-surface: var(--dd-surface);
+  --workbench-raised: var(--dd-raised);
+  --workbench-panel: var(--dd-surface);
+  --workbench-line: var(--dd-line);
+  --workbench-line-strong: var(--dd-strong-line);
+  --workbench-selected: var(--dd-selected);
+  --workbench-blue: var(--dd-blue);
+
+  --family-scenario: #c5a1f2;
+  --family-mode: #8dbaf4;
+  --family-command: #8ed3b7;
+  --family-telemetry: #b6a4ef;
+  --family-event: #ef9fab;
+  --family-payload: #f0c67b;
+}
+:root[data-studio-visual-identity="dark-dimmed"] body,
+:root[data-studio-visual-identity="dark-dimmed"] .studio-shell,
+:root[data-studio-visual-identity="dark-dimmed"] .studio-main-surface,
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface {
+  background: var(--dd-canvas);
+  color: var(--dd-text);
+}
+/* Shared shell, without navy gradients / cyan glow. */
+:root[data-studio-visual-identity="dark-dimmed"] .studio-topbar {
+  background: #1d2228;
+  border-bottom: 1px solid var(--dd-strong-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-wordmark {
+  color: var(--dd-text);
+  text-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-wordmark svg {
+  stroke: var(--dd-blue);
+  filter: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-wordmark svg ellipse:nth-child(2) {
+  stroke: var(--dd-yellow);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .mission-title {
+  border-color: var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .core-version {
+  color: var(--dd-secondary);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .core-version .compatibility-badge {
+  color: #b4e8bd;
+  background: var(--dd-green-inset);
+  border-color: #558c63;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-topbar .workspace-nav {
+  background: #252b33;
+  border-bottom: 1px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .workspace-nav button {
+  color: var(--dd-secondary);
+  text-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .workspace-nav button.is-active {
+  background: #305f9e;
+  color: #f7fbff;
+  border: 1px solid var(--dd-blue);
+  border-radius: 5px;
+  box-shadow: none;
+  text-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .primary-action {
+  background: #316dca;
+  color: #fff;
+  border-color: #80b7fc;
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .secondary-action {
+  background: var(--dd-surface);
+  color: var(--dd-text);
+  border: 1px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .primary-action:hover:not(:disabled) {
+  background: #3d7cdb;
+}
+:root[data-studio-visual-identity="dark-dimmed"] :is(button,input,select,summary):focus-visible {
+  outline: 2px solid var(--dd-blue-strong);
+  outline-offset: 3px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface .investigation-bar {
+  background: var(--dd-raised);
+  border-bottom: 1px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface .investigation-bar > span {
+  color: var(--dd-secondary);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface .investigation-content:not([hidden]) {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-strong-line);
+  box-shadow: 0 12px 30px #0005;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .investigation-heading,
+:root[data-studio-visual-identity="dark-dimmed"] .investigation-panel {
+  border-color: var(--dd-line);
+}
+/* Explicit, temporary Inspector with truthful Return. */
+:root[data-studio-visual-identity="dark-dimmed"] .experience-inspector,
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface .experience-inspector:not(.is-expanded) {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-strong-line);
+  border-radius: 6px;
+  color: var(--dd-text);
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .experience-inspector > header,
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface .experience-inspector > header {
+  background: var(--dd-raised);
+  border-bottom: 2px solid var(--dd-blue);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .experience-inspector > header :is(h2,p,span,button) {
+  color: var(--dd-text);
+  text-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .experience-inspector .xray-header,
+:root[data-studio-visual-identity="dark-dimmed"] .studio-capture-surface .experience-inspector .xray-header {
+  background: var(--dd-inset);
+  border: 1px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .experience-inspector .xray-domain {
+  color: var(--dd-blue-strong);
+}
+/* Scenarios: strong, readable Source / Declaration / Inspector / account panes. */
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout {
+  --bg-canvas: var(--dd-canvas);
+  --bg-surface: var(--dd-surface);
+  --bg-raised: var(--dd-raised);
+  --line-subtle: var(--dd-line);
+  --line-strong: var(--dd-strong-line);
+  --bg-selected: var(--dd-selected);
+  --accent: var(--dd-blue);
+  --accent-strong: var(--dd-blue-strong);
+  color: var(--dd-text);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-hero {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-line);
+  border-radius: 6px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-hero h2 {
+  color: var(--dd-text);
+  text-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-declared {
+  color: var(--dd-blue-strong);
+  background: var(--dd-selected);
+  border: 1px solid var(--dd-blue);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-accounting {
+  background: var(--dd-inset);
+  border: 1px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-accounting dd {
+  color: var(--dd-blue-strong);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-surface {
+  column-gap: 14px;
+  row-gap: 14px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-sources {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-strong-line);
+  border-radius: 6px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-sources > summary {
+  background: var(--dd-raised);
+  color: var(--dd-text);
+  border-bottom: 2px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .source-inventory {
+  background: transparent;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .source-candidate {
+  background: var(--dd-inset);
+  border: 1px solid var(--dd-line);
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  color: var(--dd-secondary);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .source-candidate[aria-pressed=true] {
+  background: var(--dd-selected);
+  color: var(--dd-text);
+  border-color: var(--dd-blue);
+  border-left: 4px solid var(--dd-blue);
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-representation {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-strong-line);
+  border-radius: 6px;
+  padding: 12px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-representation .experience-tools {
+  background: var(--dd-raised);
+  border: 1px solid var(--dd-line);
+  border-bottom: 2px solid var(--dd-blue);
+  border-radius: 4px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .experience-tools [aria-pressed=true] {
+  color: #fff;
+  background: #316dca;
+  border-color: var(--dd-blue);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-canvas {
+  background: var(--dd-inset);
+  border: 1.5px solid var(--dd-strong-line);
+  border-radius: 5px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-node,
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-node.is-declaration {
+  background: var(--dd-raised);
+  color: var(--dd-text);
+  border: 1px solid var(--dd-line);
+  border-left: 4px solid #82b8d5;
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-node.is-declaration[data-atom-role="action"] {
+  background: #273f54;
+  border-left-color: var(--dd-blue);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-node.is-selected {
+  outline: 2px solid var(--dd-blue-strong);
+  outline-offset: 3px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-content > section {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-strong-line);
+  border-radius: 6px;
+  padding: 16px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-content > section > h2 {
+  color: var(--dd-text);
+  border-bottom: 2px solid var(--dd-blue);
+  padding-bottom: 9px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-atom {
+  border-color: var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-atom.is-selected {
+  background: var(--dd-selected);
+  box-shadow: inset 4px 0 var(--dd-blue);
+}
+/* Operations: distinct declared Mode map, Mode Focus and fault-autonomy reading. */
+:root[data-studio-visual-identity="dark-dimmed"] .operations-workspace { gap: 18px; }
+:root[data-studio-visual-identity="dark-dimmed"] .operations-hero {
+  border-bottom: 2px solid var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operations-boundary {
+  border: 1px solid #9a814a;
+  border-left: 4px solid var(--dd-yellow);
+  background: var(--dd-yellow-inset);
+  border-radius: 5px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operations-boundary strong {
+  color: var(--dd-text);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operations-mode-picker select {
+  color: var(--dd-text);
+  background: var(--dd-surface);
+  border-color: var(--dd-strong-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-state-map,
+:root[data-studio-visual-identity="dark-dimmed"] .mode-focus {
+  background: var(--dd-surface);
+  border: 2px solid var(--dd-strong-line);
+  border-radius: 6px;
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-state-map-header,
+:root[data-studio-visual-identity="dark-dimmed"] .mode-focus-header {
+  background: var(--dd-raised);
+  border-bottom: 2px solid var(--dd-blue);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-state-map-header h2,
+:root[data-studio-visual-identity="dark-dimmed"] .mode-focus-header h2 {
+  color: var(--dd-text);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-state-canvas {
+  background: var(--dd-inset);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-mode-node {
+  background: #343e49;
+  color: var(--dd-text);
+  border: 1px solid #82909c;
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-mode-node.is-selected {
+  background: #29496d;
+  border: 2px solid var(--dd-blue);
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-mode-node-main:hover {
+  background: #44576a;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-mode-node-main strong {
+  color: #f3f8ff;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-state-flow .react-flow__edge.is-selected-adjacent .react-flow__edge-path,
+:root[data-studio-visual-identity="dark-dimmed"] .context-flow .react-flow__edge.is-current-adjacent .react-flow__edge-path {
+  stroke: var(--dd-blue-strong);
+  filter: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operational-state-flow .react-flow__edge.is-selected-adjacent .react-flow__edge-text,
+:root[data-studio-visual-identity="dark-dimmed"] .context-flow .react-flow__edge.is-current-adjacent .react-flow__edge-text {
+  fill: var(--dd-blue-strong);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operations-fact-card,
+:root[data-studio-visual-identity="dark-dimmed"] .mode-transition-list button {
+  background: var(--dd-inset);
+  color: var(--dd-text);
+  border: 1px solid var(--dd-line);
+  border-left: 3px solid var(--dd-strong-line);
+  border-radius: 4px;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .operations-fact-card:hover,
+:root[data-studio-visual-identity="dark-dimmed"] .mode-transition-list button:hover {
+  background: var(--dd-hover);
+}
+/* Partial shared Atlas/Relations coverage. Remaining hard-coded colors are
+   explicitly NOT claimed migrated until separate native review. */
+:root[data-studio-visual-identity="dark-dimmed"] .atlas-hero {
+  background: var(--dd-surface);
+  border-color: var(--dd-strong-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .atlas-hero::before {
+  box-shadow: none;
+  border-color: #539bf555;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .atlas .atlas-section,
+:root[data-studio-visual-identity="dark-dimmed"] .atlas .participant-card,
+:root[data-studio-visual-identity="dark-dimmed"] .atlas-route-grid button {
+  background: var(--dd-surface);
+  border-color: var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .mission-model .engineering-canvas {
+  background: var(--dd-inset);
+  border-color: var(--dd-strong-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .mission-model .engineering-node {
+  background: var(--dd-surface);
+  border-color: var(--dd-line);
+  box-shadow: none;
+}
+:root[data-studio-visual-identity="dark-dimmed"] .mission-model .model-toolbar,
+:root[data-studio-visual-identity="dark-dimmed"] .mission-model .geometry-tools {
+  background: var(--dd-raised);
+  border-color: var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .context-node {
+  background: var(--dd-raised);
+  border-color: var(--dd-line);
+}
+:root[data-studio-visual-identity="dark-dimmed"] .family-marker.family-accent-command { color: #91c6ee; }
+:root[data-studio-visual-identity="dark-dimmed"] .family-marker.family-accent-observable { color: #b5c6e8; }
+:root[data-studio-visual-identity="dark-dimmed"] .family-marker.family-accent-structure { color: #b2bfcf; }
+:root[data-studio-visual-identity="dark-dimmed"] .family-marker.family-accent-product { color: #c5c6a9; }
+
+@media (max-width: 960px) {
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout {
+    padding: 12px;
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-representation {
+    padding: 9px;
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .operations-workspace {
+    padding: 14px;
+  }
+}
+@media (forced-colors: active) {
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-sources,
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-representation,
+  :root[data-studio-visual-identity="dark-dimmed"] .experience-inspector,
+  :root[data-studio-visual-identity="dark-dimmed"] .operational-state-map,
+  :root[data-studio-visual-identity="dark-dimmed"] .mode-focus {
+    border: 2px solid CanvasText;
+    color: CanvasText;
+    background: Canvas;
+  }
+}
