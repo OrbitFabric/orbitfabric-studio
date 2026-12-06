@@ -1,8 +1,8 @@
 # Engineering Fieldbook V2 | Opt-in Visual Preview (REGIA Decision 023)
 
-**Status:** PREVIEW / DRAFT / NOT A RELEASE OR APPROVED PRODUCT VISUAL MERGE  
-**Date:** 2026-12-06  
-**Parent:** [Architecture Lab Decision 023](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/blob/main/decisions/studio/023-engineering-fieldbook-v2-global-visual-identity.md), [Operations #221](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/221), [Global #222](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/222), [Rollout #223](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/223)  
+**Status:** PREVIEW / DRAFT / NOT A RELEASE OR APPROVED PRODUCT VISUAL MERGE
+**Date:** 2026-12-06
+**Parent:** [Architecture Lab Decision 023](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/blob/main/decisions/studio/023-engineering-fieldbook-v2-global-visual-identity.md), [Operations #221](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/221), [Global #222](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/222), [Rollout #223](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/223)
 **Product baseline:** `main@5be85870290b75f27a2eac8cb7ef091088afcc3c` (includes qualified B1/B2 #218 and Scenarios #217).
 
 ## What this preview is
