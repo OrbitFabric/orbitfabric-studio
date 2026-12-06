@@ -1,9 +1,9 @@
 # REGIA Decision 024 | Dark Dimmed Native Preview
 
-**Status:** DRAFT / OPT-IN PREVIEW / NOT NATIVE-ACCEPTED / NO MERGE  
-**Date:** 2026-12-06  
-**Authoritative product base:** `main@5be85870290b75f27a2eac8cb7ef091088afcc3c`  
-**Design authority:** [Studio Decision 024](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/blob/main/decisions/studio/024-studio-dark-dimmed-visual-identity.md), [#223 gated rollout](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/223)  
+**Status:** DRAFT / OPT-IN PREVIEW / NOT NATIVE-ACCEPTED / NO MERGE
+**Date:** 2026-12-06
+**Authoritative product base:** `main@5be85870290b75f27a2eac8cb7ef091088afcc3c`
+**Design authority:** [Studio Decision 024](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/blob/main/decisions/studio/024-studio-dark-dimmed-visual-identity.md), [#223 gated rollout](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/223)
 **Related history:** [light Fieldbook PR #362](https://github.com/OrbitFabric/orbitfabric-studio/pull/362) was rejected visually after native review and must not be used as source.
 
 ## What this candidate actually implements
