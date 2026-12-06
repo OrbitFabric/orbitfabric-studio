@@ -153,3 +153,53 @@ test("Integrations is a first-class mission workspace view", () => {
   assert.equal(next.activeSession, state.activeSession);
   assert.deepEqual(next.selection, state.selection);
 });
+
+// B2: Returning to an inspected subject restores the owning navigation frame,
+// including the exact context path and original view, not only the Inspector.
+test("B2 Inspector Return restores subject, Core path and workspace view together", () => {
+  const nominal = { domain: "modes", id: "NOMINAL" };
+  const safe = { domain: "modes", id: "SAFE" };
+  const command = { domain: "commands", id: "payload.stop_acquisition" };
+  const step = { relationshipId: "mode-link", from: nominal, to: safe, direction: "forward" };
+  const active = session("active", ["NOMINAL", "SAFE"]);
+  const state = {
+    activeSession: active,
+    opening: null,
+    openFailure: null,
+    selection: { subject: command, origin: "operations", contextPath: [] },
+    operationsMode: safe,
+    view: "explore",
+  };
+  const restored = studioReducer(state, {
+    type: "INSPECTION_RETURNED",
+    membership: "active:2",
+    view: "relations",
+    selection: { subject: safe, origin: "context-map", contextPath: [step] },
+  });
+  assert.equal(restored.view, "relations");
+  assert.deepEqual(restored.selection, {
+    subject: safe,
+    origin: "context-map",
+    contextPath: [step],
+  });
+  assert.deepEqual(restored.operationsMode, safe);
+});
+
+test("B2 Inspector Return rejects a checkpoint from a replaced Mission generation", () => {
+  const active = session("new", ["NOMINAL"]);
+  const state = {
+    activeSession: active,
+    opening: null,
+    openFailure: null,
+    selection: { subject: { domain: "modes", id: "NOMINAL" }, origin: "operations", contextPath: [] },
+    operationsMode: null,
+    view: "operations",
+  };
+  const result = studioReducer(state, {
+    type: "INSPECTION_RETURNED",
+    membership: "old:1",
+    view: "relations",
+    selection: { subject: { domain: "modes", id: "UNKNOWN" }, origin: "context-map", contextPath: [] },
+  });
+  assert.strictEqual(result, state);
+});

@@ -1,5 +1,5 @@
 import { SourceInventoryProvider, SourceBrowser } from "./features/experience/SourceInventory";
-import type { SelectionOrigin } from "./mission/selection";
+import type { SelectionOrigin, StudioSelection } from "./mission/selection";
 import { entityKey, type EntityRef } from "./mission/entityRef";
 import { PresentationMemory } from "./features/experience/presentationMemory";
 import { InvestigationPanel } from "./features/investigation/InvestigationPanel";
@@ -64,6 +64,14 @@ import type {
 const RECENT_MISSIONS_KEY = "orbitfabric-studio.recent-missions";
 const MAX_RECENTS = 8;
 
+interface InspectionReturnCheckpoint {
+  membership: string;
+  view: MissionWorkspaceView;
+  selection: StudioSelection;
+  primaryTop: number;
+  surfaceTop: number;
+}
+
 function App() {
   const [state, dispatch] = useReducer(studioReducer, initialStudioState);
   const [coreExecutable, setCoreExecutableState] = useState(() =>
@@ -77,6 +85,9 @@ function App() {
   const presentationMemory = useMemo(() => new Map<string,unknown>(), [state.activeSession?.sessionId,state.activeSession?.generation]);
   const membershipKey = `${state.activeSession?.sessionId}:${state.activeSession?.generation}`;
   const [inspectionState, setInspectionState] = useState<{membership:string;current: Inspection | null; history: Inspection[]}>({membership:membershipKey,current:null,history:[]});
+  // A Return checkpoint restores the original reading, not only the Inspector.
+  // Entries are ephemeral and invalidated by a new Mission generation.
+  const inspectionReturnFrames = useRef<InspectionReturnCheckpoint[]>([]);
   const [representation,setRepresentation]=useState<{context:string;identities:string[]}>({context:"",identities:[]});
   const representationContext=`${membershipKey}:${state.view}`;
   const reportRepresentation=useCallback((identities:string[])=>setRepresentation({context:representationContext,identities}),[representationContext]);
@@ -85,15 +96,37 @@ function App() {
   const setInspection = (current: Inspection | null) => setInspectionState(s => ({...s,current}));
   const setInspectionHistory = (history: Inspection[] | ((h:Inspection[])=>Inspection[])) => setInspectionState(s => ({...s,history:typeof history === 'function' ? history(s.history) : history}));
   function inspect(next: Inspection) {
+    const prior = inspectionState.membership === membershipKey ? inspectionState.current : null;
+    if (prior && inspectionIdentity(prior) !== inspectionIdentity(next)) {
+      inspectionReturnFrames.current = [...inspectionReturnFrames.current, {
+        membership: membershipKey,
+        view: state.view,
+        selection: { ...state.selection, contextPath: [...state.selection.contextPath] },
+        primaryTop: workspacePrimaryRef.current?.scrollTop ?? 0,
+        surfaceTop: document.querySelector(".studio-main-surface")?.scrollTop ?? 0,
+      }].slice(-20);
+    }
     setInspectionState(s => advanceInspection(s,membershipKey,next));
   }
   function selectEntity(subject:EntityRef,origin:SelectionOrigin) {
     inspect({kind:"entity",entity:subject});
     dispatch({type:"SELECTION_CHANGED",subject,origin});
   }
-  useEffect(() => { setInspection(null); setInspectionHistory([]); setReturnContext(null); }, [state.activeSession?.sessionId, state.activeSession?.generation]);
   useEffect(() => {
-    if (state.selection.subject) inspect({kind: "entity", entity: state.selection.subject});
+    setInspection(null);
+    setInspectionHistory([]);
+    inspectionReturnFrames.current = [];
+    setReturnContext(null);
+  }, [state.activeSession?.sessionId, state.activeSession?.generation]);
+  useEffect(() => {
+    // A native selection may hydrate after a Mission refresh. Do not let this
+    // synchronization overwrite a consciously retained relation/atom Inspector.
+    if (state.selection.subject && (!inspection || (
+      inspection.kind === "entity" &&
+      entityKey(inspection.entity) !== entityKey(state.selection.subject)
+    ))) {
+      inspect({kind: "entity", entity: state.selection.subject});
+    }
   }, [state.selection.subject]);
   const [scenarioPickerFailure, setScenarioPickerFailure] = useState<string | null>(null);
   const scenarioHydrator = useMemo(() => new ScenarioHydrator(new TauriCoreGateway()), []);
@@ -681,9 +714,10 @@ function App() {
                 session={session}
                 subject={selectedEntity}
                 contextPath={state.selection.contextPath}
-                onFollow={(step) =>
-                  dispatch({ type: "CONTEXT_EDGE_FOLLOWED", step, origin: "context-map" })
-                }
+                onFollow={(step) => {
+                  inspect({ kind: "entity", entity: step.to });
+                  dispatch({ type: "CONTEXT_EDGE_FOLLOWED", step, origin: "context-map" });
+                }}
                 onNavigateMap={(subject, path) =>
                   (inspect({kind:"entity",entity:subject}),dispatch({
                     type: "CONTEXT_PATH_REPLACED",
@@ -720,17 +754,42 @@ function App() {
           {inspection ? <InspectorFrame family={inspection.kind==="entity"?familyForDomain(inspection.entity.domain):inspection.kind==="atom"?familyForScenarioAtom(inspection.atom.kind):"relation"}
             notice={representation.context===representationContext && (state.view==="scenarios"||(state.view==="overview"&&presentationMemory.get("overview:perspective")==="model")) && !representation.identities.includes(inspectionIdentity(inspection)) ? "Outside the graphical representation · inspection retained. Reveal context explicitly or Return to previous subject." : undefined}
             identity={inspectionIdentity(inspection)} title={inspection.kind === "entity" ? session.readModel.entityRecordsByKey.get(entityKey(inspection.entity))?.display_name ?? inspection.entity.id : inspection.kind === "relation" ? session.readModel.relationshipsById.get(inspection.id)?.relationship_type ?? inspection.id : inspection.atom.id}
-            onClear={() => {setInspection(null);setInspectionHistory([]);dispatch({type:"SELECTION_CHANGED",subject:null,origin:null});}}
-            onReturn={inspectionHistory.length ? () => {setInspection(inspectionHistory[inspectionHistory.length - 1]);setInspectionHistory(h=>h.slice(0,-1));} : undefined}>
+            onClear={() => {
+              setInspection(null);
+              setInspectionHistory([]);
+              inspectionReturnFrames.current = [];
+              dispatch({type:"SELECTION_CHANGED",subject:null,origin:null});
+            }}
+            onReturn={inspectionHistory.length ? () => {
+              const previous = inspectionHistory[inspectionHistory.length - 1];
+              const checkpoint = inspectionReturnFrames.current.pop();
+              setInspection(previous);
+              setInspectionHistory(h => h.slice(0, -1));
+              if (checkpoint?.membership === membershipKey) {
+                dispatch({
+                  type: "INSPECTION_RETURNED",
+                  membership: membershipKey,
+                  view: checkpoint.view,
+                  selection: checkpoint.selection,
+                });
+                requestAnimationFrame(() => {
+                  document.querySelector(".studio-main-surface")?.scrollTo(0, checkpoint.surfaceTop);
+                  workspacePrimaryRef.current?.scrollTo(0, checkpoint.primaryTop);
+                });
+              }
+            } : undefined}>
             <p className="experience-boundary">Inspection does not change the investigation anchor or Scope. Source generation {session.generation}.</p>
             {inspection.kind === "atom" && inspection.scenario.sourceSha256 !== scenarioModel.sourceSha256 && <p role="status">Retained exact declaration · not represented in the current Scenario view.</p>}
             {inspection.kind === "entity" ? <EntityXRay
               session={session}
               subject={inspection.entity}
               contextPath={selectedEntity?.id === inspection.entity.id && selectedEntity.domain === inspection.entity.domain ? state.selection.contextPath : []}
-              onClose={() =>
-                (setInspection(null), dispatch({ type: "SELECTION_CHANGED", subject: null, origin: null }))
-              }
+              onClose={() => {
+                setInspection(null);
+                setInspectionHistory([]);
+                inspectionReturnFrames.current = [];
+                dispatch({ type: "SELECTION_CHANGED", subject: null, origin: null });
+              }}
               onFollowRelationship={(step) =>
                 (inspect({kind:"entity",entity:step.to}),dispatch({ type: "CONTEXT_PATH_REPLACED", subject: step.to,
                   path: [...(selectedEntity?.id === step.from.id && selectedEntity.domain === step.from.domain ? state.selection.contextPath : []), step], origin: "xray" }))

@@ -266,6 +266,12 @@ export type StudioAction =
       origin: SelectionOrigin;
     }
   | {
+      type: "INSPECTION_RETURNED";
+      membership: string;
+      view: MissionWorkspaceView;
+      selection: StudioSelection;
+    }
+  | {
       type: "WORKSPACE_VIEW_CHANGED";
       view: MissionWorkspaceView;
     };
@@ -618,6 +624,22 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
         },
         operationsMode:
           action.subject.domain === "modes" ? action.subject : state.operationsMode,
+      };
+
+    case "INSPECTION_RETURNED":
+      if (!state.activeSession || action.membership !==
+        `${state.activeSession.sessionId}:${state.activeSession.generation}`) {
+        return state;
+      }
+      return {
+        ...state,
+        view: action.view,
+        selection: {
+          ...action.selection,
+          contextPath: [...action.selection.contextPath],
+        },
+        operationsMode: action.selection.subject?.domain === "modes"
+          ? action.selection.subject : state.operationsMode,
       };
 
     case "WORKSPACE_VIEW_CHANGED":
