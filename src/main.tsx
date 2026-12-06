@@ -18,6 +18,12 @@ import "./styles/scenarios.css";
 import "./styles/evidence.css";
 import "./styles/family-markers.css";
 
+// REGIA Decision 024: opt-in color-only native preview; default stays unchanged.
+// This attribute is assigned before React mounts and before any capture.
+if (import.meta.env.VITE_STUDIO_VISUAL_IDENTITY === "github-dark-dimmed") {
+  document.documentElement.dataset.studioVisualIdentity = "github-dark-dimmed";
+}
+
 // Studio owns contextual actions. Never expose the browser/WebView menu.
 document.addEventListener("contextmenu", (event) => {
   event.preventDefault();
@@ -32,3 +38,5 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 import "./styles/experience.css";
 
 import "./styles/visual-workbench.css";
+import "./styles/dark-dimmed-preview.css";
+
