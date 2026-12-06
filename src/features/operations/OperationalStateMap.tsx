@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   Controls,
@@ -19,6 +19,7 @@ import {
   type ElkRoutedEdgeData,
 } from "../../graph/RoutedEdge";
 import type { OperationsModel, OperationalModeFact } from "./operationsModel";
+import { PresentationMemory } from "../experience/presentationMemory";
 import {
   layoutOperationalStateMap,
   OPERATION_MODE_NODE_HEIGHT,
@@ -185,23 +186,43 @@ function OperationalStateFlow({
   nodes: readonly OperationalModeNode[];
   edges: readonly Edge[];
 }) {
-  const { fitView } = useReactFlow();
+  const { fitView, setViewport } = useReactFlow();
+  const memory = useContext(PresentationMemory);
   const fittedKey = useRef<string | null>(null);
+  const viewportKey = `operations:viewport:${fitKey}`;
 
   useEffect(() => {
     if (nodes.length === 0 || fittedKey.current === fitKey) {
       return;
     }
     const frame = requestAnimationFrame(() => {
-      void fitView({ padding: 0.22, duration: 220 });
+      const previous = memory.get(viewportKey) as
+        | { x?: unknown; y?: unknown; zoom?: unknown }
+        | undefined;
+      if (previous &&
+        typeof previous.x === "number" && Number.isFinite(previous.x) &&
+        typeof previous.y === "number" && Number.isFinite(previous.y) &&
+        typeof previous.zoom === "number" &&
+        Number.isFinite(previous.zoom) && previous.zoom > 0) {
+        void setViewport({ x: previous.x, y: previous.y, zoom: previous.zoom }, { duration: 0 });
+      } else {
+        void fitView({ padding: 0.22, duration: 220 });
+      }
       fittedKey.current = fitKey;
     });
     return () => cancelAnimationFrame(frame);
-  }, [fitKey, fitView, nodes.length]);
+  }, [fitKey, fitView, setViewport, nodes.length, memory, viewportKey]);
 
   return (
     <ReactFlow
       className="operational-state-flow context-flow"
+      onMoveEnd={(_event, viewport) => {
+        if (fittedKey.current === fitKey &&
+          Number.isFinite(viewport.x) && Number.isFinite(viewport.y) &&
+          Number.isFinite(viewport.zoom) && viewport.zoom > 0) {
+          memory.set(viewportKey, { x: viewport.x, y: viewport.y, zoom: viewport.zoom });
+        }
+      }}
       nodes={[...nodes]}
       edges={[...edges]}
       nodeTypes={nodeTypes}

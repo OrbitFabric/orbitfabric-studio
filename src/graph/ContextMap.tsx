@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   Controls,
@@ -19,6 +19,7 @@ import {
   type ElkRoutedEdgeData,
 } from "./RoutedEdge";
 import { entityKey, type EntityKey, type EntityRef } from "../mission/entityRef";
+import { PresentationMemory, usePresentationMemory } from "../features/experience/presentationMemory";
 import type { MissionSession } from "../mission/MissionSession";
 import { relationshipPresentation } from "../mission/relationshipPresentation";
 import type { ContextPathStep } from "../mission/selection";
@@ -87,7 +88,10 @@ function ContextMapInner({
 }: ContextMapProps) {
   const rootKey = entityKey(root);
   const currentKey = entityKey(current);
-  const [expanded, setExpanded] = useState<ReadonlySet<EntityKey>>(() =>
+  // Preserve user-chosen Context Map expansion across section unmounts only
+  // inside the current Mission generation's ephemeral presentation memory.
+  const [expanded, setExpanded] = usePresentationMemory<ReadonlySet<EntityKey>>(
+    `relations:expanded:${rootKey}`,
     initialContextExpansion(root),
   );
   const [layout, setLayout] = useState<ContextGraphLayout | null>(null);
@@ -96,10 +100,11 @@ function ContextMapInner({
   const [auditFileName, setAuditFileName] = useState<string | null>(null);
 
   useEffect(() => {
-    setExpanded(initialContextExpansion(root));
+    // The memory key already isolates root changes and the Provider isolates
+    // Mission generations. Reset derived layout, not user-owned expansion.
     setLayout(null);
     setAuditFileName(null);
-  }, [rootKey, session.sessionId]);
+  }, [rootKey, session.sessionId, session.generation]);
 
   const model = useMemo(
     () => buildContextGraphModel(session, root, expanded, contextPath),
@@ -425,9 +430,11 @@ function ContextFlowCanvas({
   nodes: readonly ContextFlowNode[];
   edges: readonly Edge[];
 }) {
-  const { fitView } = useReactFlow();
+  const { fitView, setViewport } = useReactFlow();
+  const memory = useContext(PresentationMemory);
   const fittedKey = useRef<string | null>(null);
   const fitKey = `${missionKey}:${rootKey}`;
+  const viewportKey = `relations:viewport:${fitKey}`;
 
   useEffect(() => {
     if (nodes.length === 0 || fittedKey.current === fitKey) {
@@ -435,16 +442,34 @@ function ContextFlowCanvas({
     }
 
     const frame = requestAnimationFrame(() => {
-      void fitView({ padding: 0.2, duration: 220 });
+      const previous = memory.get(viewportKey) as
+        | { x?: unknown; y?: unknown; zoom?: unknown }
+        | undefined;
+      if (previous &&
+        typeof previous.x === "number" && Number.isFinite(previous.x) &&
+        typeof previous.y === "number" && Number.isFinite(previous.y) &&
+        typeof previous.zoom === "number" &&
+        Number.isFinite(previous.zoom) && previous.zoom > 0) {
+        void setViewport({ x: previous.x, y: previous.y, zoom: previous.zoom }, { duration: 0 });
+      } else {
+        void fitView({ padding: 0.2, duration: 220 });
+      }
       fittedKey.current = fitKey;
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [fitKey, fitView, nodes.length]);
+  }, [fitKey, fitView, setViewport, nodes.length, memory, viewportKey]);
 
   return (
     <ReactFlow
       className="context-flow"
+      onMoveEnd={(_event, viewport) => {
+        if (fittedKey.current === fitKey &&
+          Number.isFinite(viewport.x) && Number.isFinite(viewport.y) &&
+          Number.isFinite(viewport.zoom) && viewport.zoom > 0) {
+          memory.set(viewportKey, { x: viewport.x, y: viewport.y, zoom: viewport.zoom });
+        }
+      }}
       nodes={[...nodes]}
       edges={[...edges]}
       nodeTypes={nodeTypes}
