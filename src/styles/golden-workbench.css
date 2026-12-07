@@ -72,7 +72,7 @@
     font-size: 11.5px; line-height: 1.35; color: var(--dd-secondary);
   }
   & .atlas .participant-card code { color: #bed0dc; }
-  & .entity-glyph { background: #10202d; border: 1px solid color-mix(in srgb, var(--entity-accent) 42%, #223040); }
+  & .entity-glyph { background: #10202d; border: 1px solid var(--dd-line); }
   & .entity-glyph svg { filter: none; }
   & .atlas-route-grid button { --route-color: var(--ice); }
   & .atlas-route-grid [data-route=scenarios] { --route-color: var(--iris); }
@@ -84,11 +84,11 @@
   }
   & .atlas .territory {
     --rail: var(--ice); border: 1px solid var(--dd-line); border-top-color: var(--rail);
-    background: linear-gradient(115deg, color-mix(in srgb, var(--rail) 11%, var(--dd-inset)), var(--dd-inset) 78%);
+    background: linear-gradient(115deg, var(--territory-tint, #1d3448), var(--dd-inset) 78%);
   }
-  & .atlas .territory[data-family=telemetry] { --rail: var(--aqua); }
-  & .atlas .territory[data-family="data product"] { --rail: var(--iris); }
-  & .atlas .territory[data-family=payload] { --rail: var(--gold); }
+  & .atlas .territory[data-family=telemetry] { --rail: var(--aqua); --territory-tint: #1a373b; }
+  & .atlas .territory[data-family="data product"] { --rail: var(--iris); --territory-tint: #302e43; }
+  & .atlas .territory[data-family=payload] { --rail: var(--gold); --territory-tint: #383329; }
   & .atlas .territory h3 { display: flex; align-items: center; gap: 7px; color: var(--dd-text); font-size: 13px; }
   & .atlas .territory h3 svg { color: var(--rail); }
   & .atlas .territory ul { color: var(--dd-secondary); font-size: 11px; }
@@ -151,6 +151,17 @@
     background: #173c60; border: 2px solid var(--ice);
   }
   & .scenario-layout .engineering-node.is-selected { outline: 3px solid var(--gold); outline-offset: 2px; }
+  & .scenario-layout .scenario-group-heading {
+    display: block; margin: 0; padding: 5px 9px; color: var(--dd-secondary);
+    background: var(--dd-raised); border-radius: 4px 4px 0 0;
+    font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  }
+  & .scenario-layout .source-candidate code { order: -1; color: var(--dd-text); font-weight: 600; }
+  & .scenario-layout .source-candidate strong { color: var(--dd-muted); font-weight: 400; }
+  & .scenario-layout .engineering-node.is-declaration > small {
+    display: flex; align-items: center; min-height: 18px; color: var(--dd-secondary);
+  }
+  & .scenario-layout .engineering-node.is-declaration > small .family-marker { color: var(--family-ink); }
   & .scenario-layout .scenario-atoms { gap: 4px; }
   & .scenario-layout .scenario-atom { border: 1px solid var(--dd-line); border-radius: 5px; background: var(--dd-inset); }
   & .scenario-layout .scenario-atom[data-atom-role=action] { border-inline-start-color: var(--ice); }
@@ -163,9 +174,10 @@
   & .scenario-layout .scenario-atom-heading { cursor: pointer; }
 }
 
-.tool-glyph { display: none; }
+.tool-glyph, .scenario-group-heading { display: none; }
 
 :root[data-studio-visual-identity="dark-dimmed"] {
+  --capture-node-surface: var(--dd-raised);
   --graph-selected: #f2c97f;
   --graph-edge: #7eb3d6;
   --graph-grid: #38536a;
@@ -283,4 +295,16 @@
     & :is(.atlas-hero,.atlas .participant-card,.engineering-node,.entity-row,.scenario-atom) { border-color: CanvasText; }
     & :is(.is-selected,[aria-current=page],[aria-pressed=true]) { outline: 2px solid Highlight; outline-offset: -2px; }
   }
+}
+
+/* Reference desktop proportions. Let longer translations, mission names and smaller
+   windows grow naturally instead of cropping the contract or clamping source text. */
+@media (min-width: 1400px) {
+  :root[data-studio-visual-identity="dark-dimmed"] .atlas .atlas-section { padding: 12px 15px; }
+  :root[data-studio-visual-identity="dark-dimmed"] .atlas .territory-list {
+    grid-template-columns: minmax(0,1.14fr) minmax(0,1.03fr) minmax(0,1.14fr) minmax(0,.82fr);
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .atlas .territory li .family-label { padding-inline-start: 18px; }
+  :root[data-studio-visual-identity="dark-dimmed"] .atlas .atlas-territories .section-heading > p { max-width: 310px; }
+  :root[data-studio-visual-identity="dark-dimmed"] .atlas .atlas-section .section-heading { margin-bottom: 8px; }
 }

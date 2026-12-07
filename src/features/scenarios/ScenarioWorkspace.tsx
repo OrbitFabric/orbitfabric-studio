@@ -9,7 +9,7 @@ import type { EntityRef } from "../../mission/entityRef";
 import { entityKey } from "../../mission/entityRef";
 import type { MissionSession } from "../../mission/MissionSession";
 import { resolveEntityContract } from "../../mission/resolveEntityContract";
-import { declarationFields, presentScenarioAtom, scenarioAtomPreview } from "./scenarioPresentation";
+import { authoredGroup, declarationFields, presentScenarioAtom, scenarioAtomPreview } from "./scenarioPresentation";
 
 interface Props {
   model: ScenarioUnderstandingModel;
@@ -85,9 +85,12 @@ export function ScenarioWorkspace({ onRepresented, selectedRelation, onInspectRe
         <section aria-labelledby="scenario-atoms-heading">
           <h2 id="scenario-atoms-heading">Declared intent</h2>
           <p className="scenario-explanation">Source steps retain authored order. Within each step, atoms follow Core normalization order. Times are declared Scenario times; runtime timing and causality are unavailable.</p>
-          <ol className="scenario-atoms">{model.atoms.map(atom => {
+          <ol className="scenario-atoms">{model.atoms.map((atom, index) => {
+            const group = authoredGroup(atom.role);
+            const startsGroup = index === 0 || authoredGroup(model.atoms[index - 1].role) !== group;
             const row = presentScenarioAtom(atom);
             return <li key={`${atom.exactIdentity.scenarioSha256}:${atom.id}`} className={`scenario-atom${selectedAtom === atom.id ? " is-selected" : ""}`} data-atom-id={atom.id} data-atom-role={atom.role} data-family={familyForScenarioAtom(atom.kind) ?? undefined}>
+              {startsGroup && <h3 className="scenario-group-heading">{group}</h3>}
               <details><summary className="scenario-atom-heading"><span className="scenario-position">{atom.declarationPosition}</span>
                 <span className="scenario-atom-title"><FamilyLabel family={familyForScenarioAtom(atom.kind)}>{row.title}</FamilyLabel></span><span className="scenario-role">{row.role} · DECLARED</span><span className="scenario-row-preview">{scenarioAtomPreview(atom).references.join(" · ") || row.fields.map(f=>`${f.name}: ${f.value}`).join(" · ")}</span><span className="scenario-field-count">{row.fields.length} fields</span></summary>
               <div className="scenario-atom-body">
