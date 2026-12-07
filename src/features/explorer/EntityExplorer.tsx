@@ -1,3 +1,4 @@
+import { familyForDomain } from "../presentation/familyMarkers";
 import { useMemo } from "react";
 
 import { usePresentationMemory } from "../experience/presentationMemory";
@@ -130,6 +131,7 @@ function EntityRow({
   return (
     <button
       className={`entity-row${selected ? " is-selected" : ""}`}
+      data-family={familyForDomain(entity.domain) ?? undefined}
       type="button"
       role="listitem"
       onClick={onSelect}

@@ -102,7 +102,7 @@ export function OperationsWorkspace({
         onSelectMode={(mode) => onSelectMode(mode.ref)}
       />
 
-      <section className="mode-focus" aria-label="Autonomous actions outside represented mode triggers">
+      <section className="mode-focus autonomy-focus" aria-label="Autonomous actions outside represented mode triggers">
         <header className="mode-focus-header">
           <div>
             <p className="eyebrow">Declared autonomous behavior</p>

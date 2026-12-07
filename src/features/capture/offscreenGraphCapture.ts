@@ -213,7 +213,7 @@ function createCaptureClone(
   });
   // html2canvas scales CSS gradient boxes inconsistently inside transformed nodes.
   target.querySelectorAll<HTMLElement>('.engineering-node').forEach(node => {
-    node.style.background = '#0b2032';
+    node.style.background = 'var(--capture-node-surface, #0b2032)';
     node.style.boxShadow = 'none';
   });
   target.dataset.studioCaptureClone = "true";

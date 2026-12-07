@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { EntityGlyph, entityDecoration } from "../presentation/EntityGlyph";
-import { FamilyLabel } from "../presentation/FamilyLabel";
+import { FamilyGlyph, FamilyLabel } from "../presentation/FamilyLabel";
 import { familyForDomain } from "../presentation/familyMarkers";
 import type { JsonObject, JsonValue, MissionContractObject } from "../../core/contracts";
 import type { EntityRef } from "../../mission/entityRef";
@@ -48,10 +48,10 @@ export function MissionAtlas({
           <button className="primary-action" onClick={onOpenModel}>Open in Mission Model →</button>
         </div>
         <div className="atlas-hero-facts" aria-label="Declared mission content">
-          <span><strong>{participants.length}</strong> participants</span>
-          <span><strong>{model.commands.length}</strong> commands</span>
-          <span><strong>{model.mode_transitions.length}</strong> declared transitions</span>
-          <span><strong>{model.faults.length}</strong> faults</span>
+          <span><FamilyGlyph family="subsystem" /><strong>{participants.length}</strong> participants</span>
+          <span><FamilyGlyph family="command" /><strong>{model.commands.length}</strong> commands</span>
+          <span><FamilyGlyph family="mode" /><strong>{model.mode_transitions.length}</strong> declared transitions</span>
+          <span><FamilyGlyph family="fault" /><strong>{model.faults.length}</strong> faults</span>
         </div>
       </section>
 
@@ -86,14 +86,14 @@ export function MissionAtlas({
       <section className="atlas-section atlas-pathways" aria-label="Ways to understand this mission">
         <header className="section-heading"><div><p className="section-kicker">Explore</p><h2>Ways to understand this mission</h2></div></header>
         <div className="atlas-route-grid">
-          <button onClick={onOpenModel}><FamilyLabel family="relation">Mission Model</FamilyLabel><span>Typed objects and exact declared relationships.</span><b aria-hidden="true">↗</b></button>
+          <button data-route="model" onClick={onOpenModel}><FamilyLabel family="relation">Mission Model</FamilyLabel><span>Typed objects and exact declared relationships.</span><b aria-hidden="true">↗</b></button>
           {([
             ['operations','Operations','mode','Modes, commands and declared behavior.'],
             ['relations','Relations','relation','Follow explicit dependencies and flows.'],
             ['scenarios','Scenarios','scenario','Explore authored operational intent.'],
             ['integrations','Integrations','payload','Inspect external systems and interfaces.'],
             ['evidence','Evidence','evidence','Read retained results and source provenance.'],
-          ] as const).map(([route,title,family,description])=><button key={route} onClick={()=>onNavigate(route)}><FamilyLabel family={family}>{title}</FamilyLabel><span>{description}</span><b aria-hidden="true">↗</b></button>)}
+          ] as const).map(([route,title,family,description])=><button key={route} data-route={route} onClick={()=>onNavigate(route)}><FamilyLabel family={family}>{title}</FamilyLabel><span>{description}</span><b aria-hidden="true">↗</b></button>)}
         </div>
       </section>
       </div>
@@ -108,6 +108,7 @@ export function MissionAtlas({
 
         <div className="territory-list">
           <Territory
+            family="mode"
             title="Operations"
             question="How can the mission behave?"
             facts={[
@@ -118,6 +119,7 @@ export function MissionAtlas({
             ]}
           />
           <Territory
+            family="telemetry"
             title="Mission Data"
             question="What information and interactions form the contract?"
             facts={[
@@ -128,6 +130,7 @@ export function MissionAtlas({
           />
           {model.data_products.length > 0 || downlinkFlowCount > 0 || contactWindowCount > 0 ? (
             <Territory
+              family="data product"
               title="Data Lifecycle"
               question="What does the mission produce, retain and make available for downlink?"
               facts={[
@@ -139,6 +142,7 @@ export function MissionAtlas({
           ) : null}
           {payloadCount > 0 ? (
             <Territory
+              family="payload"
               title="Payload Contracts"
               question="Which payload capabilities are explicitly declared?"
               facts={[{ label: `${payloadCount} payload contract${payloadCount === 1 ? "" : "s"}`, domain: "payloads" }]}
@@ -185,18 +189,20 @@ function ParticipantCard({
 }
 
 function Territory({
+  family,
   title,
   question,
   facts,
 }: {
+  family: string;
   title: string;
   question: string;
   facts: (string | { label: string; domain: string })[];
 }) {
   return (
-    <article className="territory">
+    <article className="territory" data-family={family}>
       <div>
-        <h3>{title}</h3>
+        <h3><FamilyGlyph family={family} />{title}</h3>
         <p>{question}</p>
       </div>
       <ul>

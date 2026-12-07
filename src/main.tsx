@@ -18,6 +18,11 @@ import "./styles/scenarios.css";
 import "./styles/evidence.css";
 import "./styles/family-markers.css";
 
+// Explicit REGIA Decision 024 preview only. Default theme is unchanged.
+if (import.meta.env.VITE_STUDIO_VISUAL_IDENTITY === "dark-dimmed") {
+  document.documentElement.dataset.studioVisualIdentity = "dark-dimmed";
+}
+
 // Studio owns contextual actions. Never expose the browser/WebView menu.
 document.addEventListener("contextmenu", (event) => {
   event.preventDefault();
@@ -32,3 +37,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 import "./styles/experience.css";
 
 import "./styles/visual-workbench.css";
+import "./styles/dark-dimmed-preview.css";
+import "./styles/golden-workbench.css";
+
+

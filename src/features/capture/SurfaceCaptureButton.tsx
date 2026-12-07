@@ -1,3 +1,4 @@
+import { ToolGlyph } from "../presentation/ToolGlyph";
 import { CAPTURE_SURFACE_SELECTOR, preserveCaptureReadingPosition } from "./captureComposition";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -133,7 +134,7 @@ export function SurfaceCaptureButton({
       data-capture-phase={captureState.phase}
       onClick={() => void handleCapture()}
     >
-      {captureLabel(captureState.phase)}
+      <ToolGlyph action="capture" />{captureLabel(captureState.phase)}
     </button>
   );
 }

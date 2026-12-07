@@ -49,12 +49,20 @@ export function scenarioAtomPreview(atom: ScenarioAtomUnderstanding) {
   };
 }
 
+// Match consecutive authoring families in the canvas and the structured account.
+export function authoredGroup(role: string) {
+  if (role === "metadata" || role === "initial_state") return "Declaration setup";
+  if (role === "action") return "Authored actions";
+  if (role === "expectation") return "Declared expectations";
+  return role;
+}
+
 // Spatial emphasis follows consecutive authored roles, never execution or time.
 // A role reappearing later starts a new column, preserving the source order.
 export function scenarioAtomLayout(atoms: ScenarioAtomUnderstanding[]) {
   let column = -1, previous = "", y = 0;
   return atoms.map(atom => {
-    const group = atom.role === "metadata" || atom.role === "initial_state" ? "declaration" : atom.role;
+    const group = authoredGroup(atom.role);
     if (group !== previous) { column++; y = 0; previous = group; }
     const height = atom.role === "metadata" ? 132 : atom.role === "action" ? 204 : 104;
     const position = {x: column * 384, y: atom.role === "action" && y === 0 ? 100 : y};

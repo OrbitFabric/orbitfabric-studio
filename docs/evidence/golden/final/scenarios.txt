@@ -1,0 +1,4 @@
+PASS 1672 8 atoms; 5/4 context; exact expected status; Inspector Return; A-B-A context and camera; Capture camera restoration
+PASS 1280 8 atoms; 5/4 context; exact expected status; Inspector Return; A-B-A context and camera; Capture camera restoration
+PASS 960 eight structured atoms accessible; no document overflow
+PASS 640 eight structured atoms accessible; no document overflow

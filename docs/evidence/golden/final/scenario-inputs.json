@@ -1,0 +1,7 @@
+{
+  "adcs_degraded_pointing_payload_inhibit.yaml": "8dc7365eba3370c961384c98cee628aa7cfbd68b1519daec0c4891d84fed1cfe",
+  "delayed_sband_downlink_backlog_pending.yaml": "391d13970fd94e0989d113a331b5a785bde5e1865227f8d6989cea9289b7619a",
+  "eclipse_low_power_payload_suspension.yaml": "33767cf2c35650066c0616976ab3a8c0295cf6c603a85f05048e48a986c046d0",
+  "nominal_payload_acquisition.yaml": "958d4249f60fb10e554f98d64663b7f02449108f726091b9df3a77f9512a9486",
+  "payload_stop_acquisition_verification.yaml": "b19ff6e1cf3c45cdb81e239d30aad97e8b6f037703c06f27102b762e69a1146a"
+}
