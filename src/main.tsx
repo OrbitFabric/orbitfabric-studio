@@ -38,5 +38,6 @@ import "./styles/experience.css";
 
 import "./styles/visual-workbench.css";
 import "./styles/dark-dimmed-preview.css";
+import "./styles/golden-workbench.css";
 
 

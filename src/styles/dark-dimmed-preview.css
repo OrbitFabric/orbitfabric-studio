@@ -7,19 +7,21 @@
  */
 :root[data-studio-visual-identity="dark-dimmed"] {
   color-scheme: dark;
-  --dd-canvas: #22272e;
-  --dd-surface: #2d333b;
-  --dd-raised: #373e47;
-  --dd-inset: #262c34;
-  --dd-hover: #3b4653;
-  --dd-line: #535e6c;
-  --dd-strong-line: #758595;
+  --dd-slate: #22272e;
+  --dd-canvas: #101923;
+  --dd-slate-raised: #2d333b;
+  --dd-surface: #192532;
+  --dd-raised: #243344;
+  --dd-inset: #111e2a;
+  --dd-hover: #304359;
+  --dd-line: #40556b;
+  --dd-strong-line: #658099;
   --dd-text: #e6edf3;
   --dd-secondary: #c1ccd9;
   --dd-muted: #a4b2c2;
   --dd-blue: #539bf5;
   --dd-blue-strong: #80b7fc;
-  --dd-selected: #29496d;
+  --dd-selected: #183b60;
   --dd-green: #80c98b;
   --dd-green-inset: #293d34;
   --dd-yellow: #e0b76a;
@@ -71,7 +73,7 @@
 }
 /* Shared shell, without navy gradients / cyan glow. */
 :root[data-studio-visual-identity="dark-dimmed"] .studio-topbar {
-  background: #1d2228;
+  background: #15202c;
   border-bottom: 1px solid var(--dd-strong-line);
 }
 :root[data-studio-visual-identity="dark-dimmed"] .studio-wordmark {
@@ -97,7 +99,7 @@
   border-color: #558c63;
 }
 :root[data-studio-visual-identity="dark-dimmed"] .studio-topbar .workspace-nav {
-  background: #252b33;
+  background: #182431;
   border-bottom: 1px solid var(--dd-line);
 }
 :root[data-studio-visual-identity="dark-dimmed"] .workspace-nav button {
@@ -337,7 +339,7 @@
   box-shadow: none;
 }
 :root[data-studio-visual-identity="dark-dimmed"] .operational-mode-node.is-selected {
-  background: #29496d;
+  background: #183b60;
   border: 2px solid var(--dd-blue);
   box-shadow: none;
 }

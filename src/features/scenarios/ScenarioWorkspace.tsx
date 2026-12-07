@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { scenarioContextGraph } from "../experience/graphModel";
 import { ScenarioGraph } from "../experience/EngineeringGraph";
 import type { ScenarioAtomUnderstanding } from "../../convergence/scenarioUnderstanding";
-import { FamilyLabel } from "../presentation/FamilyLabel";
+import { FamilyGlyph, FamilyLabel } from "../presentation/FamilyLabel";
 import { familyForDomain, familyForScenarioAtom } from "../presentation/familyMarkers";
 import type { ScenarioUnderstandingModel } from "../../convergence/scenarioUnderstanding";
 import type { EntityRef } from "../../mission/entityRef";
@@ -78,7 +78,7 @@ export function ScenarioWorkspace({ onRepresented, selectedRelation, onInspectRe
           <p className="scenario-binding"><code>{model.scenario.id}</code></p>
           <details className="scenario-source-identity"><summary>Accepted declaration source</summary><p>Core-validated declaration. File inventory is separate and does not validate the current file contents.</p><p>Mission <code>{model.mission?.id}</code> · model <code>{model.mission?.modelVersion}</code></p><code>{model.sourcePath}</code><code>{model.sourceSha256}</code></details>
         </div>
-        <dl className="scenario-accounting"><div><dt>authored atoms</dt><dd>{model.atomCount}</dd></div><div><dt>Core context entities</dt><dd>{context.records.length}</dd></div><div><dt>Core relations</dt><dd>{session.readiness.relationships === "ready" ? context.relations.length : "Unavailable"}</dd></div></dl>
+        <dl className="scenario-accounting"><div><dt>authored atoms</dt><dd>{model.atomCount}<FamilyGlyph family="scenario" /></dd></div><div><dt>Core context entities</dt><dd>{context.records.length}<FamilyGlyph family="subsystem" /></dd></div><div><dt>Core relations</dt><dd>{session.readiness.relationships === "ready" ? context.relations.length : "Unavailable"}<FamilyGlyph family="relation" /></dd></div></dl>
       </section>
       {onInspectAtom && <ScenarioGraph onRepresented={onRepresented} key={model.sourceSha256} model={model} session={session} selectedEntity={selectedEntity} selectedRelation={selectedRelation ?? null} onInspectEntity={onInspectEntity} onRelation={onInspectRelation ?? (()=>{})} selectedAtom={selectedAtom ?? null} onInspect={onInspectAtom} />}
       <div className="scenario-content">
@@ -87,7 +87,7 @@ export function ScenarioWorkspace({ onRepresented, selectedRelation, onInspectRe
           <p className="scenario-explanation">Source steps retain authored order. Within each step, atoms follow Core normalization order. Times are declared Scenario times; runtime timing and causality are unavailable.</p>
           <ol className="scenario-atoms">{model.atoms.map(atom => {
             const row = presentScenarioAtom(atom);
-            return <li key={`${atom.exactIdentity.scenarioSha256}:${atom.id}`} className={`scenario-atom${selectedAtom === atom.id ? " is-selected" : ""}`} data-atom-id={atom.id}>
+            return <li key={`${atom.exactIdentity.scenarioSha256}:${atom.id}`} className={`scenario-atom${selectedAtom === atom.id ? " is-selected" : ""}`} data-atom-id={atom.id} data-atom-role={atom.role} data-family={familyForScenarioAtom(atom.kind) ?? undefined}>
               <details><summary className="scenario-atom-heading"><span className="scenario-position">{atom.declarationPosition}</span>
                 <span className="scenario-atom-title"><FamilyLabel family={familyForScenarioAtom(atom.kind)}>{row.title}</FamilyLabel></span><span className="scenario-role">{row.role} · DECLARED</span><span className="scenario-row-preview">{scenarioAtomPreview(atom).references.join(" · ") || row.fields.map(f=>`${f.name}: ${f.value}`).join(" · ")}</span><span className="scenario-field-count">{row.fields.length} fields</span></summary>
               <div className="scenario-atom-body">
