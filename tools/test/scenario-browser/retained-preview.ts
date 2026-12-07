@@ -73,7 +73,7 @@ mockIPC((command, args: any) => {
 
   if (command === "save_surface_capture_png") {
     if ((window as any).__convergenceFailCapture) throw new Error('Deliberate save failure for restoration verification');
-    const clone = document.querySelector('[data-studio-capture-clone]');
+    const clone = document.querySelector('[data-scenario-capture], [data-studio-capture-clone]');
     (window as any).__convergenceCaptureLayout = clone ? [...clone.querySelectorAll('.react-flow')].map(graph=>{
       const bounds=graph.getBoundingClientRect();
       return {nodes:[...graph.querySelectorAll('.react-flow__node,.react-flow__edge-path,.geometry-label-box')].map(e=>{const b=e.getBoundingClientRect();return {text:e.textContent,left:b.left-bounds.left,top:b.top-bounds.top,right:b.right-bounds.left,bottom:b.bottom-bounds.top};}),width:bounds.width,height:bounds.height};

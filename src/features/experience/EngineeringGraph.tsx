@@ -44,7 +44,7 @@ function RelationalCanvas({frameSelector,graph,memoryKey,selected,selectedRelati
   const placed=useMemo(()=>movedGeometry(initial,positions),[initial,positions]);
   const routed=useMemo(()=>routeGeometry(placed,base.edges),[placed,base]);
   const nodes=placed.map(n=>({...n,measured:{width:n.width,height:n.height},selected:!!selected&&graphEntityKey(selected)===n.id,data:{...n.data,anchor:!!focus&&graphEntityKey(focus)===n.id}}));
-  const edges=routed.map(e=>({...e,selected:e.id===selectedRelation,markerEnd:{type:MarkerType.ArrowClosed},style:{stroke:e.id===selectedRelation?'#e6edf3':'#4da8ff',strokeWidth:e.id===selectedRelation?3:1.5}}));
+  const edges=routed.map(e=>({...e,selected:e.id===selectedRelation,markerEnd:{type:MarkerType.ArrowClosed},style:{stroke:e.id===selectedRelation?'var(--graph-selected, #e6edf3)':'var(--graph-edge, #4da8ff)',strokeWidth:e.id===selectedRelation?3:1.5}}));
   const showSelected=()=>{const n=nodes.find(n=>n.selected);if(n)setViewport({x:30-n.position.x*0.9,y:30-n.position.y*0.9,zoom:0.9});};
   const outside=selected&&!nodes.some(n=>n.selected)||selectedRelation&&!edges.some(e=>e.selected);
   return <>
@@ -63,7 +63,7 @@ function RelationalCanvas({frameSelector,graph,memoryKey,selected,selectedRelati
 
         onNodeClick={(_,n)=>{const r=graph.records.find(r=>graphEntityKey(r)===n.id);if(r)onInspect({domain:r.domain,id:r.id});}}
         onEdgeClick={(_,e)=>onRelation(e.id)} panOnScroll={false} zoomOnScroll={false} zoomOnPinch={false} preventScrolling={false} panOnDrag={true}>
-        <ResponsiveGraphFrame selector={frameSelector} nodes={nodes} edges={routed} memoryKey={memoryKey}/><Background gap={22} color="#23425b"/><Controls showInteractive={false}/><MiniMap style={minimapStyle} pannable zoomable nodeColor="#3375a4" maskColor="#04101caa"/>
+        <ResponsiveGraphFrame selector={frameSelector} nodes={nodes} edges={routed} memoryKey={memoryKey}/><Background gap={22} color="var(--graph-grid, #23425b)"/><Controls showInteractive={false}/><MiniMap style={minimapStyle} pannable zoomable nodeColor="var(--graph-overview, #3375a4)" maskColor="var(--graph-mask, #04101caa)"/>
         <div className="graph-legend" aria-label="Represented node types"><strong>Node types</strong>{[...new Set(graph.records.map(r=>r.domain))].map(d=><span key={d}><FamilyLabel family={familyForDomain(d)}>{d}</FamilyLabel><b>{graph.records.filter(r=>r.domain===d).length}</b></span>)}<small>Declared links only</small></div>
       </ReactFlow>
     </div>

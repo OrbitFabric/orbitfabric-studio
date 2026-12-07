@@ -1,3 +1,4 @@
+import { ToolGlyph } from "./features/presentation/ToolGlyph";
 import { SourceInventoryProvider, SourceBrowser } from "./features/experience/SourceInventory";
 import type { SelectionOrigin, StudioSelection } from "./mission/selection";
 import { entityKey, type EntityRef } from "./mission/entityRef";
@@ -551,6 +552,7 @@ function App() {
         <nav className="workspace-nav" aria-label="Mission workspace">
           <button
             type="button"
+            aria-current={state.view === "overview" ? "page" : undefined}
             className={state.view === "overview" ? "is-active" : ""}
             onClick={() => changeWorkspaceView("overview")}
           >
@@ -559,7 +561,8 @@ function App() {
           {session.snapshot.model ? (
             <button
               type="button"
-              className={state.view === "operations" ? "is-active" : ""}
+              aria-current={state.view === "operations" ? "page" : undefined}
+            className={state.view === "operations" ? "is-active" : ""}
               onClick={() => changeWorkspaceView("operations")}
             >
               Operations
@@ -568,7 +571,8 @@ function App() {
           {session.readiness.entities === "ready" ? (
             <button
               type="button"
-              className={state.view === "explore" ? "is-active" : ""}
+              aria-current={state.view === "explore" ? "page" : undefined}
+            className={state.view === "explore" ? "is-active" : ""}
               onClick={() => changeWorkspaceView("explore")}
             >
               Explore
@@ -577,7 +581,8 @@ function App() {
           {session.readiness.relationships === "ready" ? (
             <button
               type="button"
-              className={state.view === "relations" ? "is-active" : ""}
+              aria-current={state.view === "relations" ? "page" : undefined}
+            className={state.view === "relations" ? "is-active" : ""}
               onClick={() => changeWorkspaceView("relations")}
             >
               Relations
@@ -585,6 +590,7 @@ function App() {
           ) : null}
           <button
             type="button"
+            aria-current={state.view === "scenarios" ? "page" : undefined}
             className={state.view === "scenarios" ? "is-active" : ""}
             onClick={() => changeWorkspaceView("scenarios")}
           >
@@ -592,12 +598,14 @@ function App() {
           </button>
           <button
             type="button"
+            aria-current={state.view === "integrations" ? "page" : undefined}
             className={state.view === "integrations" ? "is-active" : ""}
             onClick={() => changeWorkspaceView("integrations")}
           >
             Integrations
           </button>
-          <button type="button" className={state.view === "evidence" ? "is-active" : ""}
+          <button type="button" aria-current={state.view === "evidence" ? "page" : undefined}
+            className={state.view === "evidence" ? "is-active" : ""}
             onClick={() => changeWorkspaceView("evidence")}>
             Evidence
           </button>
@@ -621,7 +629,7 @@ function App() {
             disabled={isOpeningReplacement}
             onClick={() => beginOpen(session.source.selectedPath, true)}
           >
-            {state.opening?.isRefresh ? "Refreshing…" : "Refresh"}
+            <ToolGlyph action="refresh" />{state.opening?.isRefresh ? "Refreshing…" : "Refresh"}
           </button>
           <button
             className="secondary-action"
@@ -629,7 +637,7 @@ function App() {
             disabled={isOpeningReplacement}
             onClick={chooseAndOpenMission}
           >
-            Open Mission
+            <ToolGlyph action="open" />Open Mission
           </button>
         </div>
       </header>

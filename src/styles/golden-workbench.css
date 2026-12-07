@@ -162,3 +162,125 @@
   & .scenario-layout .scenario-content > section > h2 { border-bottom: 1px solid var(--dd-line); }
   & .scenario-layout .scenario-atom-heading { cursor: pointer; }
 }
+
+.tool-glyph { display: none; }
+
+:root[data-studio-visual-identity="dark-dimmed"] {
+  --graph-selected: #f2c97f;
+  --graph-edge: #7eb3d6;
+  --graph-grid: #38536a;
+  --graph-overview: #6da0bf;
+  --graph-mask: #0c1625aa;
+
+  & .studio-topbar .topbar-actions > button { display: inline-flex; align-items: center; gap: 7px; }
+  & .tool-glyph { display: inline-block; flex: none; }
+  & .core-state-compatible { border-color: #947a4e; color: #ffda95; background: #302b23; }
+  & .studio-topbar .workspace-nav { border: 1px solid var(--dd-line); border-radius: 6px; }
+  & .studio-topbar .workspace-nav button { border-radius: 4px; }
+  & .launcher-panel, & .core-provenance-panel, & .validation-drawer,
+  & .studio-capture-surface .investigation-content:not([hidden]),
+  & .studio-capture-surface .experience-inspector {
+    color: var(--dd-text); background: var(--panel-material);
+    border: 1px solid var(--dd-strong-line); border-top: 2px solid var(--gold);
+  }
+  & .studio-capture-surface .experience-inspector > header,
+  & .validation-drawer-header, & .investigation-heading {
+    background: var(--dd-raised); border-bottom: 1px solid var(--dd-strong-line);
+  }
+  & .investigation-heading { padding: 12px; border-radius: 5px; }
+  & .studio-capture-surface .experience-inspector-body section,
+  & .investigation-scope, & .validation-finding { border-color: var(--dd-line); background: var(--dd-inset); }
+  & .experience-inspector .eyebrow, & .investigation-heading .eyebrow { color: var(--gold); }
+  & .experience-inspector .inspector-size { color: var(--dd-secondary); opacity: 1; }
+  & .investigation-content select, & .mission-model .experience-tools select,
+  & .explorer-controls :is(input,select), & .core-next-configuration input,
+  & .scenario-layout .experience-tools select, & .operations-mode-picker select {
+    background-color: var(--dd-inset); border: 1px solid var(--dd-strong-line); color: var(--dd-text);
+  }
+  & .capture-action[data-capture-phase=saved] { border-color: var(--mint); }
+  & .capture-action[data-capture-phase=failed] { color: var(--dd-red); border-color: var(--dd-red); }
+  & :is(.opening-overlay-status,.scenario-notice,.evidence-notice,.answer-boundary) {
+    background: var(--dd-inset); border-inline-start: 3px solid var(--ice);
+  }
+  & :is(.open-failure,.replacement-failure,.scenario-failure,.evidence-failure,.integration-error,.lifecycle-observation-failure) {
+    background: var(--dd-red-inset); border: 1px solid var(--dd-red); color: #ffd3d0;
+  }
+  & :is(.scenario-empty,.evidence-empty,.no-results,.relationship-empty-local,.operations-empty,.explorer-empty) {
+    background: var(--dd-inset); border: 1px dashed var(--dd-strong-line); border-radius: 6px; padding: 14px;
+  }
+
+  /* Each lane has its own rail. Selection and producer state are separate selectors. */
+  & .operations-workspace, & .mission-model { --section-ink: var(--ice); }
+  & .entity-explorer, & .relations-workspace, & .relationship-explorer { --section-ink: var(--aqua); }
+  & .integrations-workspace { --section-ink: var(--iris); }
+  & .evidence-workspace, & .autonomy-focus { --section-ink: var(--gold); }
+  & :is(.operations-hero,.mission-model,.entity-explorer,.context-map,.relationship-explorer,.integrations-workspace,.evidence-workspace) .eyebrow {
+    color: var(--section-ink, var(--ice));
+  }
+  & :is(.operations-hero,.explorer-header,.relationship-explorer-header,.integrations-heading,.evidence-toolbar) {
+    padding: 14px 18px; border: 1px solid var(--dd-line); border-top-color: var(--section-ink);
+    border-radius: 8px; background: var(--panel-material);
+  }
+  & :is(.operational-state-map,.mode-focus,.context-map,.relationship-group,.integration-card,.adapter-lifecycle,
+         .evidence-summary > div,.direct-evidence,.replay-lane) {
+    background: var(--panel-material); border: 1px solid var(--dd-strong-line); border-radius: 8px;
+  }
+  & :is(.operational-state-map-header,.mode-focus-header,.context-map-header,.relationship-group > header,
+         .integration-card-title,.lifecycle-lane-heading,.replay-heading) {
+    border-bottom: 1px solid var(--dd-line); padding-bottom: 10px;
+  }
+  & .autonomy-focus > header { border-top: 2px solid var(--gold); border-radius: 7px 7px 0 0; }
+  & .autonomy-focus .operations-fact-card { border-inline-start-color: var(--gold); }
+  & .operational-state-stats span, & .context-map-stats > span, & .explorer-count {
+    color: var(--section-ink); background: var(--dd-inset); border: 1px solid var(--dd-line);
+    border-radius: 4px; padding: 4px 8px; font-variant-numeric: tabular-nums;
+  }
+  & .operational-mode-node, & .context-node {
+    background: var(--card-material); border: 1px solid var(--dd-strong-line);
+    border-inline-start: 3px solid var(--context-node-accent,var(--ice));
+  }
+  & .operational-mode-node.is-selected, & .context-node.is-current {
+    border-color: var(--gold); background: var(--dd-selected); box-shadow: inset 2px 0 var(--gold);
+  }
+  & .perspective-model .mission-model > header {
+    background: linear-gradient(90deg, var(--dd-surface) 30%, #17273ad9), url('../assets/orbital-horizon.png') right center / cover;
+    border-bottom: 1px solid var(--dd-strong-line); padding-inline-start: 14px; padding-top: 10px;
+  }
+  & .mission-model .engineering-node {
+    background: var(--card-material); border-color: var(--dd-strong-line); border-left-color: var(--entity-accent);
+  }
+  & .mission-model .engineering-node.is-selected { outline: 2px solid var(--gold); box-shadow: none; }
+  & .engineering-canvas, & .context-map-canvas, & .operational-state-canvas { background: var(--dd-inset); }
+  & .graph-legend, & .engineering-canvas .react-flow__minimap {
+    background: var(--dd-inset); border: 1px solid var(--dd-strong-line); border-radius: 5px;
+  }
+  & .react-flow { --xy-background-pattern-dots-color-default: var(--graph-grid); --xy-minimap-background-color-default: var(--dd-inset); }
+  & .react-flow__controls button { background: var(--dd-raised); color: var(--dd-text); fill: currentColor; border-color: var(--dd-line); }
+  & .react-flow__controls button:hover:not(:disabled) { background: var(--dd-hover); }
+  & .geometry-label { color: var(--dd-text); border-color: var(--graph-edge); background: var(--dd-inset); }
+  & .geometry-label.inspected { border-color: var(--gold); }
+  & .entity-row { background: var(--dd-inset); border-color: var(--dd-line); border-inline-start: 2px solid var(--family-ink,var(--dd-line)); }
+  & .entity-row:hover, & .relationship-explorer-row:hover { background: var(--dd-hover); }
+  & .entity-row.is-selected, & .evidence-atoms button.is-active {
+    background: var(--dd-selected); border-color: var(--ice); box-shadow: inset 2px 0 var(--ice);
+  }
+  & .integration-card-title h2, & .lifecycle-lane-label { color: var(--section-ink); }
+  & .integration-fact, & .lifecycle-lane, & .lifecycle-instance, & .lifecycle-desired-row,
+  & .replay-stage, & .evidence-atoms button:not(.is-active) { background: var(--dd-inset); border-color: var(--dd-line); }
+  & .replay-stage { border-left-color: var(--gold); }
+  & .evidence-state { border: 1px solid currentColor; border-radius: 4px; }
+  & .source-inventory { background: var(--panel-material); border-color: var(--dd-strong-line); }
+  & .workspace-primary > .source-inventory > header { border-bottom: 1px solid var(--dd-line); padding-bottom: 8px; }
+  & .source-inventory .source-candidate:disabled { opacity: .7; }
+  @media (max-width: 700px) {
+    & .studio-topbar .topbar-actions { gap: 6px; }
+    & .evidence-toolbar, & .replay-heading, & .integrations-heading { flex-wrap: wrap; }
+    & .experience-tools label, & .experience-tools select { max-width: 100%; }
+    & .operations-boundary { min-width: 0; }
+  }
+  @media (forced-colors: active) {
+    & .tool-glyph, & .family-marker { color: ButtonText; }
+    & :is(.atlas-hero,.atlas .participant-card,.engineering-node,.entity-row,.scenario-atom) { border-color: CanvasText; }
+    & :is(.is-selected,[aria-current=page],[aria-pressed=true]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+}

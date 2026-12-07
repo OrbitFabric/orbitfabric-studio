@@ -18,6 +18,7 @@ for(const [width,height] of [[1672,941],[1280,800]]){
  fs.writeFileSync(`${out}/capture-declaration-${width}.png`,Buffer.from(declarationCapture.dataUrl.split(',')[1],'base64'));
  const declarationBounds=await p.evaluate(()=>window.__convergenceCaptureLayout);
  fs.writeFileSync(`${out}/capture-declaration-bounds-${width}.json`,JSON.stringify(declarationBounds,null,2));
+ assert.equal(declarationBounds.length,1);assert.equal(declarationBounds[0].nodes.length,8);
  for(const graph of declarationBounds)for(const n of graph.nodes)assert.ok(n.left>=-1&&n.top>=-1&&n.right<=graph.width+1&&n.bottom<=graph.height+1);
  await p.waitForFunction(()=>!document.body.hasAttribute('data-studio-capture'));
  await p.evaluate(()=>window.__convergenceCapture=null);
