@@ -308,3 +308,42 @@
   :root[data-studio-visual-identity="dark-dimmed"] .atlas .atlas-territories .section-heading > p { max-width: 310px; }
   :root[data-studio-visual-identity="dark-dimmed"] .atlas .atlas-section .section-heading { margin-bottom: 8px; }
 }
+
+/* In an expanded inventory, keep the complete candidate list beside its source
+   boundary. Use the actual pane width so opening the Inspector can reflow it. */
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-sources {
+  container: scenario-inventory / inline-size;
+}
+@container scenario-inventory (min-width: 650px) {
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-sources .source-inventory {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(215px, 2fr);
+    gap: 8px 14px;
+    align-content: start;
+    align-items: start;
+    padding: 10px 12px;
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-sources .source-inventory > * {
+    grid-column: 2;
+    margin: 0;
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-sources .source-inventory > ul {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    gap: 3px;
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .source-candidate {
+    padding-block: 4px;
+    gap: 1px;
+  }
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .source-candidate :is(strong,small) {
+    margin: 0;
+  }
+}
+@container scenarios (min-width: 705px) {
+  :root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .scenario-hero {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+  }
+}

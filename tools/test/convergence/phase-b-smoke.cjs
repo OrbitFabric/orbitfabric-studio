@@ -1,13 +1,23 @@
 // Focused preservation smoke, retained Core fixtures + mocked IPC, not native evidence.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs=require('fs'),assert=require('node:assert/strict');
+const { setTimeout: delay } = require('node:timers/promises');
 (async()=>{
- const server=require('child_process').spawn(process.execPath,['node_modules/vite/bin/vite.js','--config','tools/test/scenario-browser/vite.config.ts','--host','127.0.0.1','--port','1420'],{stdio:'ignore'});
+ const server=require('child_process').spawn(process.execPath,['node_modules/vite/bin/vite.js','--config','tools/test/scenario-browser/vite.config.ts','--host','127.0.0.1','--port','1420','--strictPort'],{stdio:'ignore'});
  let browser;
  try {
- browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const url = 'http://127.0.0.1:1420/tools/test/scenario-browser/index.html';
+ let ready = false;
+ for (let attempt = 0; attempt < 100; attempt++) {
+   if (server.exitCode !== null) throw new Error('Vite exited before the smoke test');
+   ready = await fetch(url).then(response => response.ok, () => false);
+   if (ready) break;
+   await delay(100);
+ }
+ assert.ok(ready, 'Vite preview did not start');
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH || undefined,args:JSON.parse(process.env.CHROMIUM_ARGS_JSON || '["--no-sandbox","--disable-dev-shm-usage"]')});
  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:2});
- await page.goto('http://127.0.0.1:1420/tools/test/scenario-browser/index.html');
+ await page.goto(url);
  await page.getByRole('button',{name:'Open Mission',exact:true}).click();
  await page.locator('.participant-card').first().waitFor();
  await page.locator('.workspace-nav').getByRole('button',{name:'Scenarios',exact:true}).click();
