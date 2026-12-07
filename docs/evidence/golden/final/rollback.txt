@@ -1,0 +1,4 @@
+Official dark appearance, theme flag unset, 1672 x 941 CSS px, DPR 1.
+Qualified main 5be85870290b75f27a2eac8cb7ef091088afcc3c. Both renders used the same Chromium engine, pinned exports, viewport and fonts.
+atlas: 0 differing RGB pixels of 1573352. Qualified and candidate RGB SHA-256: 87e483bd635ba74fbd326c66340967cf7c7e068bb9ce0c06fc1d62e7da757da1 / 87e483bd635ba74fbd326c66340967cf7c7e068bb9ce0c06fc1d62e7da757da1
+declaration: 0 differing RGB pixels of 1573352. Qualified and candidate RGB SHA-256: c596a95f396c9251c0ad79aacddf74d82100fce5e4a24d7994f1865e55472c9c / c596a95f396c9251c0ad79aacddf74d82100fce5e4a24d7994f1865e55472c9c

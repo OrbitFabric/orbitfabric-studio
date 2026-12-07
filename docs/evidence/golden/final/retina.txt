@@ -1,0 +1,4 @@
+PASS capture declaration {"atoms":8,"openAtoms":8,"candidates":5,"nodes":8,"edges":0,"camera":"translate(231.803px, 20px) scale(0.64574)","graphWidth":1197,"liveWidth":1197}
+PASS capture context {"atoms":8,"openAtoms":8,"candidates":5,"nodes":5,"edges":4,"camera":"translate(395.632px, 47.4753px) scale(0.353036)","graphWidth":1197,"liveWidth":1197}
+PASS exact filenames readable at 1280 CSS px / DPR 2
+PASS save-failure cleanup and camera preservation

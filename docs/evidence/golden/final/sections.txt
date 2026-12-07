@@ -1,0 +1,2 @@
+PASS empty and pending Scenario, keyboard focus, authored sections, 848×1855 portrait, metric label contrast 7.91
+PASS Atlas, questions, Operations 7/8 and independent fault action, Explore filter, Relations, Inspector, Integrations, Lifecycle, five Scenario files, retained Result/Evidence, 960/640 header bounds.

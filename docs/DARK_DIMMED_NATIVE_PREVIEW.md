@@ -1,5 +1,7 @@
 # Studio Dark Dimmed | Native preview (REGIA Decision 024)
 
+For the Issue #227 implementation, native checkout and evidence, use the [Dark Dimmed Golden review guide](DARK_DIMMED_GOLDEN.md). This page records the preceding preview.
+
 **Status:** DRAFT / OPT-IN / NOT REGIA-NATIVE-QUALIFIED / NOT MERGED  
 **Product base:** `main@5be85870290b75f27a2eac8cb7ef091088afcc3c`  
 **Authority:** [Architecture Lab Decision 024](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/blob/main/decisions/studio/024-studio-dark-dimmed-visual-identity.md), [#223](https://github.com/OrbitFabric/OrbitFabric-Architecture-Lab/issues/223)  
