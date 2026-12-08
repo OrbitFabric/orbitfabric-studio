@@ -38,6 +38,7 @@ try {
     "tests/studio-logic/ux-second-pass.test.mjs",
     "tests/studio-logic/experience-continuation.test.mjs",
     "tests/studio-logic/investigation.test.mjs",
+    "tests/studio-logic/intelligence.test.mjs",
     "tests/studio-logic/experience.test.mjs",
     "tests/studio-logic/family-markers.test.mjs",
     "tests/studio-logic/entity-ref.test.mjs",

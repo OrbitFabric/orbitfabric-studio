@@ -1,0 +1,26 @@
+{
+  "questions": {
+    "participation": "Trace an exact selected entity to the declared Scenario atoms that reference the subject.",
+    "projection": "Read producer accounting for an exact Scenario and integration Result. Inspect projected atoms and mapping dispositions.",
+    "association": "Inspect an Evidence Set for verified references associated with the selected Result and Scenario.",
+    "compare": "Compare two distinct declared Scenario sources in operand order using authored descriptions and atom fields."
+  },
+  "signals": {
+    "entity": "exact selected entity subject participate",
+    "operation": "declared action command subject participate",
+    "data": "data product selected entity subject participate",
+    "relation": "selected entity declared relationship",
+    "atom": "scenario atoms declared subject",
+    "declaration": "selected scenario declarations authored content",
+    "result": "integration Result mapping projected declaration atoms",
+    "evidence": "evidence set association and provenance",
+    "compare": "compare two distinct selected scenario declarations"
+  },
+  "intents": {
+    "system": "entity relationships",
+    "operations": "command participation",
+    "verification": "declared verification",
+    "integration": "Result accounting",
+    "data_product": "data product subject"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "real_pinned_model": {
+    "outcome": "PASS",
+    "expected": "success",
+    "seconds": 1.161,
+    "output": "\nrunning 1 test\nLocal MiniLM scores [{\"id\":\"participation\",\"score\":-10.14133358001709},{\"id\":\"projection\",\"score\":4.356016159057617},{\"id\":\"association\",\"score\":-11.22713565826416},{\"id\":\"compare\",\"score\":-11.083970069885254}]\ntest question_rank::tests::real_local_question_rank ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 1.16s\n\n"
+  },
+  "unconfigured": {
+    "outcome": "PASS",
+    "expected": "Local model is not configured",
+    "seconds": 0.003,
+    "output": "\nrunning 1 test\ntest question_rank::tests::real_local_question_rank ... FAILED\n\nfailures:\n\nfailures:\n    question_rank::tests::real_local_question_rank\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s\n\n\nthread 'question_rank::tests::real_local_question_rank' (41) panicked at src/question_rank.rs:94:113:\ncalled `Result::unwrap()` on an `Err` value: \"Local model is not configured\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  "hash_mismatch": {
+    "outcome": "PASS",
+    "expected": "Local model scoring failed",
+    "seconds": 0.035,
+    "output": "\nrunning 1 test\ntest question_rank::tests::real_local_question_rank ... FAILED\n\nfailures:\n\nfailures:\n    question_rank::tests::real_local_question_rank\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.03s\n\n\nthread 'question_rank::tests::real_local_question_rank' (52) panicked at src/question_rank.rs:94:113:\ncalled `Result::unwrap()` on an `Err` value: \"Local model scoring failed\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  },
+  "process_deadline": {
+    "outcome": "PASS",
+    "expected": "Cancelled or deadline exceeded",
+    "seconds": 5.013,
+    "output": "\nrunning 1 test\ntest question_rank::tests::real_local_question_rank ... FAILED\n\nfailures:\n\nfailures:\n    question_rank::tests::real_local_question_rank\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 5.01s\n\n\nthread 'question_rank::tests::real_local_question_rank' (65) panicked at src/question_rank.rs:94:113:\ncalled `Result::unwrap()` on an `Err` value: \"Cancelled or deadline exceeded\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+  }
+}

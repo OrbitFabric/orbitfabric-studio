@@ -1,3 +1,4 @@
+import { RepresentationFocus } from "../intelligence/representationFocus";
 import type { CSSProperties } from "react";
 import { EntityGlyph, entityDecoration } from "../presentation/EntityGlyph";
 import { componentLayouts, packComponents } from './graphFraming';
@@ -14,9 +15,10 @@ import { graphEntityKey, authoredGraph, orientedMissionGraph, scenarioContextGra
 import { initialGeometry, movedGeometry, changePositions, routeGeometry } from './geometry/geometry.mjs';
 import { geometryEdgeTypes } from './GeometryEdge';
 
-type CardData = { declaredType?:unknown; title:string; family:DisplayFamily|null; kind:string; exact:string; object:{label:string;objectId:string}; anchor?:boolean; vertical?:boolean; atomRole?:string; references?:string[]; fields?:{name:string;value:string}[] };
+type CardData = { inspectionId?:string; declaredType?:unknown; title:string; family:DisplayFamily|null; kind:string; exact:string; object:{label:string;objectId:string}; anchor?:boolean; vertical?:boolean; atomRole?:string; references?:string[]; fields?:{name:string;value:string}[] };
 function EngineeringNode({data,selected}:NodeProps<Node<CardData>>) {
-  return <article className={`engineering-node${selected?' is-selected':''}${data.anchor?' is-context-anchor':''}${data.vertical?' is-declaration':''}`} data-family={data.family ?? undefined} data-atom-role={data.atomRole} style={{'--entity-accent':entityDecoration(data.declaredType).color} as CSSProperties}>
+  const focus = useContext(RepresentationFocus);
+  return <article data-advisory-focus={focus && focus === data.inspectionId ? "true" : undefined} className={`engineering-node${selected?' is-selected':''}${data.anchor?' is-context-anchor':''}${data.vertical?' is-declaration':''}`} data-family={data.family ?? undefined} data-atom-role={data.atomRole} style={{'--entity-accent':entityDecoration(data.declaredType).color} as CSSProperties}>
     <Handle type="target" position={data.vertical?Position.Top:Position.Left} isConnectable={false}/>
     <small><FamilyLabel family={data.family}>{data.kind}</FamilyLabel></small>
     {!data.vertical && <EntityGlyph declaredType={data.declaredType}/>}<strong>{data.title}</strong><code className="node-exact-id">{data.exact}</code>
@@ -39,7 +41,7 @@ function RelationalCanvas({frameSelector,graph,memoryKey,selected,selectedRelati
   const [viewport,setViewport]=usePresentationMemory<Viewport>(`${memoryKey}:viewport`,{x:25,y:25,zoom:0.85});
   // Selection does not enter geometric computation. E2-B/P2 is the accepted donor,
   // unchanged; context-sized cards accommodate product domain-qualified identities.
-  const base=useMemo(()=>({nodes:graph.records.map(r=>({id:graphEntityKey(r),type:'engineering',position:{x:0,y:0},data:{declaredType:declaredTypes[graphEntityKey(r)],title:r.display_name,family:familyForDomain(r.domain),kind:r.domain,exact:r.id,object:{label:r.display_name,objectId:r.id}}})),edges:graph.relations.map(r=>({id:r.relationship_id,source:graphEntityKey(r.from),target:graphEntityKey(r.to),label:r.relationship_type}))}),[graph,declaredTypes]);
+  const base=useMemo(()=>({nodes:graph.records.map(r=>({id:graphEntityKey(r),type:'engineering',position:{x:0,y:0},data:{inspectionId:JSON.stringify(["entity",r.domain,r.id]),declaredType:declaredTypes[graphEntityKey(r)],title:r.display_name,family:familyForDomain(r.domain),kind:r.domain,exact:r.id,object:{label:r.display_name,objectId:r.id}}})),edges:graph.relations.map(r=>({id:r.relationship_id,source:graphEntityKey(r.from),target:graphEntityKey(r.to),label:r.relationship_type}))}),[graph,declaredTypes]);
   const initial=useMemo(()=>{return whole?packComponents(componentLayouts(base,component=>initialGeometry(component,'context').map(n=>({...n,position:{...n.position,x:n.position.x*1.25}}))),base.edges):initialGeometry(base,'context');},[base,whole]);
   const placed=useMemo(()=>movedGeometry(initial,positions),[initial,positions]);
   const routed=useMemo(()=>routeGeometry(placed,base.edges),[placed,base]);
@@ -107,7 +109,7 @@ export function ScenarioGraph({model,selectedAtom,onInspect,session,selectedEnti
   const nodes:Node<CardData>[]=graph.atoms.map((atom,index)=>{
     const p=presentScenarioAtom(atom);
     const box=layout[index],preview=scenarioAtomPreview(atom);
-    return {id:atom.id,type:'engineering',position:box.position,width:box.width,height:box.height,measured:{width:box.width,height:box.height},style:{width:box.width,height:box.height},selected:selectedAtom===atom.id,data:{title:p.title,kind:`${String(atom.declarationPosition).padStart(2,'0')} · ${p.role} · DECLARED`,family:familyForScenarioAtom(atom.kind),exact:atom.id,object:{label:p.title,objectId:atom.id},vertical:true,atomRole:atom.role,references:preview.references,fields:preview.fields}};
+    return {id:atom.id,type:'engineering',position:box.position,width:box.width,height:box.height,measured:{width:box.width,height:box.height},style:{width:box.width,height:box.height},selected:selectedAtom===atom.id,data:{inspectionId:JSON.stringify(["atom",model.exactIdentity?.scenarioId,model.sourceSha256,atom.id]),title:p.title,kind:`${String(atom.declarationPosition).padStart(2,'0')} · ${p.role} · DECLARED`,family:familyForScenarioAtom(atom.kind),exact:atom.id,object:{label:p.title,objectId:atom.id},vertical:true,atomRole:atom.role,references:preview.references,fields:preview.fields}};
   });
   // Numbered positions communicate authored order. No invented semantic or causal edges.
   const edges:Edge[]=[];

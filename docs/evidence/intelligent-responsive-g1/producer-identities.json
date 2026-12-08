@@ -1,0 +1,25 @@
+{
+  "coreHead": "5196e128974510b4cbd3bcd89ea971ff2b68301b",
+  "referenceHead": "e8f4a392e0bc3075df1ea3b00b842ba6b9e6e5ca",
+  "sources": {
+    "adcs_degraded_pointing_payload_inhibit.yaml": "8dc7365eba3370c961384c98cee628aa7cfbd68b1519daec0c4891d84fed1cfe",
+    "delayed_sband_downlink_backlog_pending.yaml": "391d13970fd94e0989d113a331b5a785bde5e1865227f8d6989cea9289b7619a",
+    "eclipse_low_power_payload_suspension.yaml": "33767cf2c35650066c0616976ab3a8c0295cf6c603a85f05048e48a986c046d0",
+    "nominal_payload_acquisition.yaml": "958d4249f60fb10e554f98d64663b7f02449108f726091b9df3a77f9512a9486",
+    "payload_stop_acquisition_verification.yaml": "b19ff6e1cf3c45cdb81e239d30aad97e8b6f037703c06f27102b762e69a1146a"
+  },
+  "reportsSha256": "f514f4061d153f5b9b561d27154a1f8533d501dab7d972b45a2df4992e6a2e85",
+  "retainedSp3R1": {
+    "tests/fixtures/sp3-r1/cosmos/integration_result.json": "21eafa806e7553eb9dccac89f9443c17079222731a2f36bc035aa1fc3db033ba",
+    "tests/fixtures/sp3-r1/cosmos/verification_projection/cosmos/verification.py": "12e3beed7f8bb1deaa416a5db4618ac10fc8f8d966cc00a277c5b282eaa2db71",
+    "tests/fixtures/sp3-r1/cosmos/verification_projection/cosmos/verification_suite.py": "286f355bb78b46f2d0b95e62824aa81c521c09ec4e74081827fb27d22462a450",
+    "tests/fixtures/sp3-r1/cosmos/verification_projection/scenario_projection_accounting.json": "f0e9459af501e2c6b161cd9c6349197ae20280d1e553d82867ef8b2ef3e11d39",
+    "tests/fixtures/sp3-r1/cosmos/verification_projection/verification_projection_plan.json": "50b05f506d8b1531a9d486d34faad15fb9a713dcf71a67180e46f84be71324d0",
+    "tests/fixtures/sp3-r1/evidence-set.json": "75d08de8486b715d381f7d8d3a2a74d2a88ef25a0317a42ead4efd1dbd9f3252",
+    "tests/fixtures/sp3-r1/scenario-declaration.json": "24fab5d26923229636e3269af78aef0ff3c91dad6761f1d75235f94fe208e51f"
+  },
+  "lab04OracleArtifact": {
+    "id": 16053235474,
+    "sha256": "951016baa4a09d3955dac5f421b9d97363e36bcf3a17d71cb24d337e038e3611"
+  }
+}

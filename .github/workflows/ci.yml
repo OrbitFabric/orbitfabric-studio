@@ -19,7 +19,7 @@ concurrency:
 jobs:
   frontend:
     name: Frontend build and logic tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -41,6 +41,42 @@ jobs:
 
       - name: TypeScript and Vite build
         run: npm run build
+
+      - name: Checkout G1 browser Core
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ORBITFABRIC_CORE_REPOSITORY }}
+          ref: 5196e128974510b4cbd3bcd89ea971ff2b68301b
+          path: g1-core
+
+      - name: Checkout G1 Reference Mission
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ORBITFABRIC_REFERENCE_MISSION_REPOSITORY }}
+          ref: e8f4a392e0bc3075df1ea3b00b842ba6b9e6e5ca
+          path: g1-reference
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: G1 full-shell browser acceptance on real exports
+        run: |
+          set -euo pipefail
+          python -m pip install ./g1-core
+          python tools/test/convergence/prepare.py g1-reference --core "$(command -v orbitfabric)"
+          npm install --prefix "$RUNNER_TEMP/g1-browser" playwright@1.58.2
+          "$RUNNER_TEMP/g1-browser/node_modules/.bin/playwright" install --with-deps chromium
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/g1-browser/node_modules/playwright"
+          bash tools/test/intelligence/review.sh golden .g1-review
+          bash tools/test/intelligence/review.sh default .g1-review
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: irs-browser-review
+          include-hidden-files: true
+          path: .g1-review/
 
   rust:
     name: Rust tests, check and Tauri build
@@ -162,6 +198,38 @@ jobs:
 
       - name: Tauri production-path debug build
         run: npm run tauri -- build --debug --no-bundle
+
+      - name: Walk the compiled Studio window through native Core and WebKitGTK
+        if: github.head_ref == 'studio/intelligent-responsive-g1'
+        run: |
+          sudo apt-get install -y webkit2gtk-driver xvfb
+          xvfb-run -a dbus-run-session -- python tools/test/intelligence/native-walkthrough.py \
+            src-tauri/target/debug/orbitfabric-studio scenario-reference .g1-desktop
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.head_ref == 'studio/intelligent-responsive-g1'
+        with:
+          name: irs-native-webkitgtk-walkthrough
+          include-hidden-files: true
+          path: .g1-desktop/
+
+      - name: Retain native G1 review harness
+        if: always() && github.head_ref == 'studio/intelligent-responsive-g1' && hashFiles('src-tauri/target/debug/orbitfabric-studio') != ''
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/studio-g1-native
+          cargo test --locked --manifest-path src-tauri/Cargo.toml --lib --no-run --message-format=json |
+            python -c 'import json,sys; print(next(m["executable"] for m in map(json.loads,sys.stdin) if m.get("executable")))' > /tmp/g1-harness-path
+          strip -o /tmp/studio-g1-native/studio-tests "$(cat /tmp/g1-harness-path)"
+          cd /tmp/studio-g1-native
+          sha256sum studio-tests > SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.head_ref == 'studio/intelligent-responsive-g1' && hashFiles('src-tauri/target/debug/orbitfabric-studio') != ''
+        with:
+          name: irs-native-review-harness
+          path: /tmp/studio-g1-native/
+          retention-days: 7
 
   core-contract:
     name: Pinned Core acceptance matrix

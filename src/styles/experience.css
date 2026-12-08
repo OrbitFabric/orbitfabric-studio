@@ -426,3 +426,21 @@
 .source-candidate:focus-visible { outline:2px dashed #fff; outline-offset:3px; }
 .source-candidate:disabled { opacity:.7; }
 .experience-inspector-body { overscroll-behavior-y:auto; }
+
+.question-advice {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+}
+.question-advice :is(p, h3) { margin-block: var(--space-2); }
+.advice-questions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.question-advice details { margin-block: var(--space-3); }
+.question-advice summary { cursor: pointer; color: var(--text-secondary); }
+.question-advice select { max-width: 100%; }
+.question-advice code { display: block; overflow-wrap: anywhere; }
+.intelligence-monitor dl { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.intelligence-monitor dd { margin: 0; font-family: var(--font-mono); }
+.scope-preview { border-inline-start: 2px solid var(--accent); padding-inline: var(--space-3); }
+.engineering-node[data-advisory-focus="true"] { box-shadow: inset 0 -3px var(--accent); }
+.advice-questions small { display: block; color: var(--text-secondary); font-size: .75rem; }

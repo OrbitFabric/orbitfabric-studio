@@ -1,0 +1,7 @@
+PASS subject, fault/autonomy, exact Scenario, eight graph atoms, Capture and participation review
+PASS Result accounting, associated Evidence Set, explicit review and native answer
+PASS optional backend unavailable, deterministic fallback visible
+PASS real local ONNX on admitted questions through browser test transport [{"signal":"result","ms":1416.2584349999997,"rows":[{"id":"participation","score":-10.14133358001709},{"id":"projection","score":4.356016159057617},{"id":"association","score":-11.22713565826416},{"id":"compare","score":-11.083970069885254}]}]
+Worker round trip on admitted context {"cold":{"samples":12,"p50_ms":13.200000000186265,"p95_ms":26.100000000093132},"warm":{"samples":100,"p50_ms":0.20000000018626451,"p95_ms":1},"declarations":1,"eligibleResultBindings":1,"orderedEvents":4,"questionCandidates":4,"requestBytes":1985,"pageHeapBytes":37300000,"browser":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36"}
+PASS unsupported query, Return, backlog exact data-product participation, compact keyboard and disable
+PASS offline native controls, absent worker and independent Inspector/investigation Return

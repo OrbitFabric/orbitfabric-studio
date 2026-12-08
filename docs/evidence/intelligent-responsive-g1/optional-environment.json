@@ -1,0 +1,225 @@
+{
+  "python": "3.12.16",
+  "cpuExecutionProvider": true,
+  "distributionInventory": [
+    {
+      "distribution": "certifi",
+      "version": "2026.11.20",
+      "declaredLicense": "MPL-2.0",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "certifi-2026.11.20.dist-info/licenses/LICENSE": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7"
+      }
+    },
+    {
+      "distribution": "charset-normalizer",
+      "version": "3.5.3",
+      "declaredLicense": "MIT",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "charset_normalizer-3.5.3.dist-info/licenses/LICENSE": "6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887"
+      }
+    },
+    {
+      "distribution": "coloredlogs",
+      "version": "15.0.1",
+      "declaredLicense": "MIT",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "coloredlogs-15.0.1.dist-info/LICENSE.txt": "0bef4ffb1855b65570304f2018c6d44e4bab97bd5df8716ecd7800014d717267"
+      }
+    },
+    {
+      "distribution": "filelock",
+      "version": "4.3.3",
+      "declaredLicense": "MIT",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "filelock-4.3.3.dist-info/licenses/LICENSE": "608c89d5060ae9921adccf3236695bc654a9946e12323ef6c021dfa04e294d48"
+      }
+    },
+    {
+      "distribution": "flatbuffers",
+      "version": "25.12.19",
+      "declaredLicense": "Apache 2.0",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "licenseAndNoticeFileHashes": {}
+    },
+    {
+      "distribution": "fsspec",
+      "version": "2026.9.0",
+      "declaredLicense": "BSD-3-Clause",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "fsspec-2026.9.0.dist-info/licenses/LICENSE": "2dc35496ce53a7307915c008a844aad53e772b49b34cdd00445067691407ec94"
+      }
+    },
+    {
+      "distribution": "hf-xet",
+      "version": "1.8.0",
+      "declaredLicense": "Apache-2.0",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "hf_xet-1.8.0.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    },
+    {
+      "distribution": "huggingface_hub",
+      "version": "0.36.2",
+      "declaredLicense": "Apache",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "huggingface_hub-0.36.2.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    },
+    {
+      "distribution": "humanfriendly",
+      "version": "10.1",
+      "declaredLicense": "MIT",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "humanfriendly-10.1.dist-info/LICENSE.txt": "4ac48f4117809f2734066150450f120b3bb110ac1d3b32170795e0560dbbc1f5"
+      }
+    },
+    {
+      "distribution": "idna",
+      "version": "3.21",
+      "declaredLicense": "BSD-3-Clause",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "idna-3.21.dist-info/licenses/LICENSE.md": "1a9a4f0e3d479a27240ddd59a9137a66ab4a0f9dfdc8ca6188cc0bfd85187f04"
+      }
+    },
+    {
+      "distribution": "mpmath",
+      "version": "1.3.0",
+      "declaredLicense": "BSD",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "mpmath-1.3.0.dist-info/LICENSE": "c26cae81da4508e5e249985777a33821f183223ebb74d7f8cfbf90fe7eef2fb7"
+      }
+    },
+    {
+      "distribution": "numpy",
+      "version": "2.2.6",
+      "declaredLicense": "Copyright (c) 2005-2024, NumPy Developers.",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "numpy-2.2.6.dist-info/LICENSE.txt": "c002bd26de7dc7aa464250a0de063d58fe55974452e4389e5c21c350a820bf06"
+      }
+    },
+    {
+      "distribution": "onnxruntime",
+      "version": "1.22.1",
+      "declaredLicense": "MIT License",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licenseAndNoticeFileHashes": {}
+    },
+    {
+      "distribution": "packaging",
+      "version": "26.4",
+      "declaredLicense": "Apache-2.0 OR BSD-2-Clause",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "packaging-26.4.dist-info/licenses/LICENSE": "cad1ef5bd340d73e074ba614d26f7deaca5c7940c3d8c34852e65c4909686c48",
+        "packaging-26.4.dist-info/licenses/LICENSE.APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+        "packaging-26.4.dist-info/licenses/LICENSE.BSD": "b70e7e9b742f1cc6f948b34c16aa39ffece94196364bc88ff0d2180f0028fac5"
+      }
+    },
+    {
+      "distribution": "protobuf",
+      "version": "7.36.2",
+      "declaredLicense": "3-Clause BSD License",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "protobuf-7.36.2.dist-info/LICENSE": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d"
+      }
+    },
+    {
+      "distribution": "PyYAML",
+      "version": "6.0.4",
+      "declaredLicense": "MIT",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "pyyaml-6.0.4.dist-info/licenses/LICENSE": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4"
+      }
+    },
+    {
+      "distribution": "requests",
+      "version": "2.34.2",
+      "declaredLicense": "Apache-2.0",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "requests-2.34.2.dist-info/licenses/LICENSE": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+        "requests-2.34.2.dist-info/licenses/NOTICE": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc"
+      }
+    },
+    {
+      "distribution": "sympy",
+      "version": "1.14.0",
+      "declaredLicense": "BSD",
+      "licenseClassifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "licenseAndNoticeFileHashes": {
+        "sympy-1.14.0.dist-info/licenses/LICENSE": "07a5e9819f727b4986ad2829c7a29a6320d42575f720eb24d71b7fef573a0286"
+      }
+    },
+    {
+      "distribution": "tokenizers",
+      "version": "0.21.4",
+      "declaredLicense": null,
+      "licenseClassifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "licenseAndNoticeFileHashes": {}
+    },
+    {
+      "distribution": "tqdm",
+      "version": "4.70.1",
+      "declaredLicense": "MPL-2.0 AND MIT",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {}
+    },
+    {
+      "distribution": "typing_extensions",
+      "version": "4.16.0",
+      "declaredLicense": "PSF-2.0",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+      }
+    },
+    {
+      "distribution": "urllib3",
+      "version": "2.8.0",
+      "declaredLicense": "MIT",
+      "licenseClassifiers": [],
+      "licenseAndNoticeFileHashes": {
+        "urllib3-2.8.0.dist-info/licenses/LICENSE.txt": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686"
+      }
+    }
+  ]
+}

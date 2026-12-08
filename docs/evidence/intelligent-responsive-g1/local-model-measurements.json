@@ -1,0 +1,45 @@
+{
+  "samples": 12,
+  "process": "fresh interpreter and model per call",
+  "cache": "working set may already be in kernel page cache",
+  "firstMs": 1094.094638000115,
+  "p50Ms": 597.9180659996928,
+  "p95Ms": 1094.094638000115,
+  "allMs": [
+    1094.094638000115,
+    637.6522380001006,
+    749.5551050001268,
+    536.7946229998779,
+    555.7119290001538,
+    595.9893769995688,
+    783.8834409999436,
+    664.1992849999951,
+    576.2047919997713,
+    599.8467549998168,
+    544.3342959997608,
+    576.3218479996794
+  ],
+  "peakChildRssKiB": 206688,
+  "payloadBytes": 651,
+  "runtimeOutput": [
+    {
+      "id": "participation",
+      "score": -10.14133358001709
+    },
+    {
+      "id": "projection",
+      "score": 4.356016159057617
+    },
+    {
+      "id": "association",
+      "score": -11.22713565826416
+    },
+    {
+      "id": "compare",
+      "score": -11.083970069885254
+    }
+  ],
+  "modelBytes": 91011230,
+  "tokenizerBytes": 711396,
+  "source": "R1 projection intent on four admitted question IDs, production runner invoked directly"
+}
