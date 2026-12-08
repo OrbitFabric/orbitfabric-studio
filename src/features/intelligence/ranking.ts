@@ -18,6 +18,7 @@ export const signals = {
   evidence: ["verification", vocabulary.signals.evidence],
   compare: ["verification", vocabulary.signals.compare],
 } as const satisfies Record<string, readonly [Intent, string]>;
+export const intentContext: Record<Intent,string> = vocabulary.intents;
 export type Signal = keyof typeof signals;
 export type Event = { sequence: number; origin: "user"; signal: Signal; identity: string };
 export function appendEvent(events: Event[], origin: string, signal: Signal, identity: string): Event[] {

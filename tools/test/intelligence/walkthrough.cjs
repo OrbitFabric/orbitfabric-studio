@@ -99,10 +99,11 @@ async function main() {
     console.log("PASS optional backend unavailable, deterministic fallback visible");
     if (process.env.ORBITFABRIC_MINILM_PYTHON && process.env.ORBITFABRIC_MINILM_DIR) {
       // Only the test transport is replaced. Run the exact production Python runner.
-      await page.exposeFunction("localRankReplay", async ({signal,questions}) => {
+      await page.exposeFunction("localRankReplay", async ({signal,intent,questions}) => {
         assert.ok(Object.hasOwn(vocabulary.signals,signal));
         assert.deepEqual([...questions].sort(),Object.keys(vocabulary.questions).sort());
-        const input={query:vocabulary.signals[signal],questions:questions.map(id=>({id,text:vocabulary.questions[id]}))};
+        assert.ok(Object.hasOwn(vocabulary.intents,intent));
+        const input={query:vocabulary.signals[signal]+" "+vocabulary.intents[intent],questions:questions.map(id=>({id,text:vocabulary.questions[id]}))};
         const start=performance.now();
         const rows=await new Promise((resolve,reject)=>{
           const child=execFile(process.env.ORBITFABRIC_MINILM_PYTHON,["-I","-c",fs.readFileSync("src-tauri/src/question_rank.py","utf8"),process.env.ORBITFABRIC_MINILM_DIR],

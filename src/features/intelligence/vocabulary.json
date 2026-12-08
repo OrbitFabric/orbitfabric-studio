@@ -1,9 +1,9 @@
 {
   "questions": {
-    "participation": "Where does this subject participate? Find declared Scenario atoms referencing the exact selected entity.",
-    "projection": "How was this Scenario projected? Inspect integration Result mapping and projected or not projected declaration atoms.",
-    "association": "What evidence is associated? Inspect Evidence Set association and provenance for an exact Scenario and Result.",
-    "compare": "How do two declared intents differ? Compare two distinct selected Scenario declarations and their authored content."
+    "participation": "Trace an exact selected entity to the declared Scenario atoms that reference the subject.",
+    "projection": "Read producer accounting for an exact Scenario and integration Result. Inspect projected atoms and mapping dispositions.",
+    "association": "Inspect an Evidence Set for verified references associated with the selected Result and Scenario.",
+    "compare": "Compare two distinct declared Scenario sources in operand order using authored descriptions and atom fields."
   },
   "signals": {
     "entity": "exact selected entity subject participate",
@@ -15,5 +15,12 @@
     "result": "integration Result mapping projected declaration atoms",
     "evidence": "evidence set association and provenance",
     "compare": "compare two distinct selected scenario declarations"
+  },
+  "intents": {
+    "system": "entity relationships",
+    "operations": "command participation",
+    "verification": "declared verification",
+    "integration": "Result accounting",
+    "data_product": "data product subject"
   }
 }

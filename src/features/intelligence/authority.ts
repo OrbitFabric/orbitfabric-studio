@@ -9,7 +9,7 @@ export function readAuthority(session: MissionSession, population: Population, q
   const unavailable = (reason: string): Authority => ({ reason, declarations: [], anchorKnown: false });
   if (population.size > 12 || e.results.length > 24 || e.records.length > 48)
     return unavailable("Advisory limit exceeded (12 declarations, 24 Results, 48 records)");
-  if (Object.values(e.pending).some(Boolean) || e.failures.length)
+  if (e.pending.scenario || e.failedReads?.scenario || (!e.failedReads && e.failures.length))
     return unavailable("Producer read pending or failed");
   const declarations: Declaration[] = [];
   const anchorKnown = !!q.anchor && session.readModel.entityRecordsByKey.has(entityKey(q.anchor));
@@ -35,7 +35,11 @@ export function readAuthority(session: MissionSession, population: Population, q
     }
     declarations.push({ key, source: JSON.stringify([d.scenario.id, d.source.scenarioSha256]), matches, results });
   }
-  return { declarations, reason: null, anchorKnown };
+  return {
+    declarations, reason: null, anchorKnown,
+    resultIssue: e.pending.results || e.failedReads?.results ? "Result read pending or failed" : undefined,
+    evidenceIssue: e.pending.evidence || e.failedReads?.evidence ? "Evidence read pending or failed" : undefined,
+  };
 }
 export function reviewedTransition(session: MissionSession, population: Population, q: Investigation, evidence: EvidenceUnderstandingModel, id: string) {
   const current = propose(readAuthority(session, population, q, evidence), q).find(p => p.id === id);

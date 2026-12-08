@@ -22,19 +22,20 @@ fn configured(name: &str) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-pub async fn rank_local_questions(id: String, signal: String, questions: Vec<String>) -> Result<Value, String> {
+pub async fn rank_local_questions(id: String, signal: String, intent: String, questions: Vec<String>) -> Result<Value, String> {
     if id.len() != 36 || !id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
         return Err("Invalid request identity".into());
     }
     let vocabulary: Value = serde_json::from_str(VOCABULARY).map_err(|_| "Invalid vocabulary")?;
     let query = vocabulary["signals"].get(&signal).and_then(Value::as_str).ok_or("Unknown signal")?;
+    let context = vocabulary["intents"].get(&intent).and_then(Value::as_str).ok_or("Unknown intent")?;
     let mut ids = questions.clone();
     ids.sort();
     if ids != ["association", "compare", "participation", "projection"] {
         return Err("Invalid question population".into());
     }
     let rows: Vec<_> = questions.iter().map(|q| json!({"id":q,"text":vocabulary["questions"][q]})).collect();
-    let input = json!({"query":query,"questions":rows}).to_string();
+    let input = json!({"query":format!("{query} {context}"),"questions":rows}).to_string();
     let executable = configured("ORBITFABRIC_MINILM_PYTHON")?;
     let model = configured("ORBITFABRIC_MINILM_DIR")?;
     let deadline = Instant::now() + Duration::from_secs(5);
@@ -82,7 +83,7 @@ mod tests {
     #[test]
     fn gateway_rejects_foreign_question_before_process_creation() {
         let rejected = tauri::async_runtime::block_on(rank_local_questions(
-            "00000000-0000-4000-8000-000000000001".into(), "result".into(), vec!["execution".into()]));
+            "00000000-0000-4000-8000-000000000001".into(), "result".into(), "integration".into(), vec!["execution".into()]));
         assert_eq!(rejected.unwrap_err(), "Invalid question population");
     }
 
@@ -90,7 +91,7 @@ mod tests {
     #[ignore = "requires explicitly configured pinned local model and Python environment"]
     fn real_local_question_rank() {
         let rows = tauri::async_runtime::block_on(rank_local_questions(
-            "00000000-0000-4000-8000-000000000002".into(), "result".into(), questions())).unwrap();
+            "00000000-0000-4000-8000-000000000002".into(), "result".into(), "integration".into(), questions())).unwrap();
         let scores = rows.as_array().unwrap();
         assert_eq!(scores.len(), 4);
         for (row, id) in scores.iter().zip(questions()) {

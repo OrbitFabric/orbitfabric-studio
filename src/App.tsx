@@ -97,7 +97,6 @@ function App() {
   const reportRepresentation=useCallback((identities:string[])=>setRepresentation({context:representationContext,identities}),[representationContext]);
   const inspection = inspectionState.membership === membershipKey ? inspectionState.current : null;
   const inspectionHistory = inspectionState.membership === membershipKey ? inspectionState.history : [];
-  const adviceNavigation = useMemo(() => ({ inspection, view: state.view, selection: state.selection }), [inspection, state.view, state.selection]);
   const setInspection = (current: Inspection | null) => setInspectionState(s => ({...s,current}));
   const setInspectionHistory = (history: Inspection[] | ((h:Inspection[])=>Inspection[])) => setInspectionState(s => ({...s,history:typeof history === 'function' ? history(s.history) : history}));
   function inspect(next: Inspection) {
@@ -150,6 +149,18 @@ function App() {
   const evidenceHydrator = useMemo(() => new EvidenceManifestHydrator(new TauriEvidenceGateway()), []);
   const [evidenceBusy, setEvidenceBusy] = useState<string | null>(null);
   const [evidenceFailure, setEvidenceFailure] = useState<string | null>(null);
+  const adviceNavigation = useMemo(() => ({ inspection, view: state.view, selection: state.selection }),
+    [inspection, state.view, state.selection, evidenceBusy, evidenceFailure, scenarioPickerFailure]);
+  // Picker and preview failures can precede a slot request. Quarantine retained
+  // associations for advice while preserving the original native replay model.
+  const advisoryEvidence = useMemo(() => {
+    if (!evidenceBusy && !evidenceFailure && !scenarioPickerFailure) return evidenceModel;
+    return { ...evidenceModel, failedReads: {
+      scenario: !!scenarioPickerFailure || evidenceModel.failedReads.scenario,
+      results: evidenceBusy === "result" || !!evidenceFailure || evidenceModel.failedReads.results,
+      evidence: evidenceBusy === "evidence" || !!evidenceFailure || evidenceModel.failedReads.evidence,
+    }};
+  }, [evidenceModel, evidenceBusy, evidenceFailure, scenarioPickerFailure]);
   const replayGuard = useRef(new ReplayRequestGuard());
   const replayMembership = useRef(state.activeSession);
   replayMembership.current = state.opening ? null : state.activeSession;
@@ -683,7 +694,7 @@ function App() {
       <section className="studio-main-surface">
         <div className="studio-capture-surface">
       <InvestigationPanel key={`${session.sessionId}:${session.generation}`} session={session} slot={state.scenario} evidence={evidenceModel}
-        intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
+        advisoryEvidence={advisoryEvidence} intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
         onScenarios={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("scenarios");}}
         onEvidence={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("evidence");}}
         canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){intelligence.reset();dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}

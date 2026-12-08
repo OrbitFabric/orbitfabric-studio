@@ -9,6 +9,8 @@ export interface Authority {
   declarations: Declaration[];
   reason: string | null;
   anchorKnown: boolean;
+  resultIssue?: string;
+  evidenceIssue?: string;
 }
 export interface Proposal {
   id: string;
@@ -20,6 +22,8 @@ export interface Proposal {
 }
 export function propose(authority: Authority, q: Investigation): Proposal[] {
   if (authority.reason || q.question === "execution") return [];
+  if ((q.question === "projection" || q.question === "association") && authority.resultIssue) return [];
+  if (q.question === "association" && authority.evidenceIssue) return [];
   const pool = authority.declarations.filter(d => !q.scope.length || q.scope.includes(d.key));
   if (q.scope.some(k => !pool.some(d => d.key === k))) return [];
   const out: Proposal[] = [];

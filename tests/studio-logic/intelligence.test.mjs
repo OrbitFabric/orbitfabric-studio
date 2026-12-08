@@ -16,13 +16,24 @@ test("Weighted History ignores hydration, render and duplicate observations", ()
   assert.equal(events.length,64);
   assert.equal(events[63].sequence,71);
 });
-test("BM25 matches LAB-04 dev-stop-reference raw vector on admitted passages", () => {
-  const { passages } = require("../../.test-dist/features/intelligence/ranking.js");
-  const rows = bm25("I selected payload.stop_acquisition and want to locate its appearances among authored scenario steps.",
-    candidates.map(id=>({id,text:passages[id]})));
-  const oracle = [2.3284283837004693,.8314232806420156,.5900068417996274,.4560176316133909];
-  assert.deepEqual(rows.map(r=>r.id),["compare","participation","association","projection"]);
-  rows.forEach((r,i)=>assert.ok(Math.abs(r.score-oracle[i])<1e-10, JSON.stringify(rows)));
+test("BM25 uses corpus document frequency, length normalization and stable tie order", () => {
+  const corpus = [{id:"b",text:"source source"}, {id:"a",text:"source source"}, {id:"c",text:"other"}];
+  const rows = bm25("source",corpus);
+  assert.deepEqual(rows.map(r=>r.id),["a","b","c"]);
+  const expected = Math.log(1.6) * 4.4 / (2 + 1.2*(.25 + .75 * 2/(5/3)));
+  assert.ok(Math.abs(rows[0].score - expected) < 1e-12);
+  assert.equal(rows[2].score,0);
+});
+if (process.env.IRS_LAB04_CORPUS && process.env.IRS_LAB04_REPORT) test("all frozen LAB-04 BM25 case rankings and raw scores", () => {
+  const corpus=JSON.parse(readFileSync(process.env.IRS_LAB04_CORPUS,"utf8"));
+  const report=JSON.parse(readFileSync(process.env.IRS_LAB04_REPORT,"utf8"));
+  for (const c of corpus.cases) {
+    const oracle=report.bm25.cases.find(row=>row.id===c.id).ranking;
+    const ids=c.candidates.filter(x=>x.state!=="unsupported" && x.id!=="execution").map(x=>x.id);
+    const rows=bm25(c.context,corpus.questions.filter(d=>ids.includes(d.id)));
+    assert.deepEqual(rows.map(x=>x.id),oracle.map(x=>x.id),c.id);
+    rows.forEach((r,i)=>assert.ok(Math.abs(r.score-oracle[i].score)<1e-10,c.id+" "+r.id));
+  }
 });
 test("only complete finite current worker replies survive revision, ABA and disable", () => {
   const guard = new RevisionGuard();
@@ -93,20 +104,20 @@ test("same display name and Evidence Set presence cannot repair wrong accounting
 const {rankLocal}=require("../../.test-dist/features/intelligence/neuralGateway.js");
 test("optional scoring failures retain BM25 and only send finite vocabulary", async () => {
   for (const response of [[],null,[{id:"projection",score:NaN}]]) {
-    const result=await rankLocal("local-id","operation",new AbortController().signal,async (cmd,args)=>{
+    const result=await rankLocal("local-id","operation","operations",new AbortController().signal,async (cmd,args)=>{
       assert.equal(cmd,"rank_local_questions");
-      assert.deepEqual(Object.keys(args).sort(),["id","questions","signal"]);
+      assert.deepEqual(Object.keys(args).sort(),["id","intent","questions","signal"]);
       return response;
     });
     assert.equal(result.status,"Malformed local model reply");
     assert.equal(result.rows,undefined);
   }
-  assert.equal((await rankLocal("id","result",new AbortController().signal,async()=>{throw Error("init failed");})).rows,undefined);
+  assert.equal((await rankLocal("id","result","integration",new AbortController().signal,async()=>{throw Error("init failed");})).rows,undefined);
 });
 test("local neural request cancels during scoring and ignores a late reply",async()=>{
   const abort=new AbortController(),calls=[];
   let finish;
-  const pending=rankLocal("id","evidence",abort.signal,(cmd)=>{
+  const pending=rankLocal("id","evidence","verification",abort.signal,(cmd)=>{
     calls.push(cmd);
     return cmd==="cancel_question_rank"?Promise.resolve():new Promise(resolve=>{finish=resolve;});
   });
@@ -117,9 +128,16 @@ test("local neural request cancels during scoring and ignores a late reply",asyn
 });
 test("local neural request uses a five second end-to-end hard deadline",async()=>{
   const calls=[];
-  const result=await rankLocal("timeout","data",new AbortController().signal,async(cmd)=>{
+  const result=await rankLocal("timeout","data","data_product",new AbortController().signal,async(cmd)=>{
     calls.push(cmd); if(cmd==="rank_local_questions") return new Promise(()=>{});
   });
   assert.equal(result.status,"Local model deadline exceeded");
   assert.deepEqual(calls,["rank_local_questions","cancel_question_rank"]);
+});
+test("an unresolved Evidence read suppresses association while keeping exact declaration participation", () => {
+  const {session,population,evidence,q}=realDeclaration();
+  const authority=readAuthority(session,population,q,{...evidence,failedReads:{evidence:true},failures:["retained"]});
+  assert.equal(propose(authority,q).length,1);
+  assert.deepEqual(propose(authority,{...q,question:"association"}),[]);
+  assert.match(authority.evidenceIssue,/failed/);
 });

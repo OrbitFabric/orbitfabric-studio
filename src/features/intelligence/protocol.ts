@@ -1,4 +1,4 @@
-import { bm25, candidates, intents, passages, signals, weightedHistory, type Event, type Ranked } from "./ranking";
+import { bm25, candidates, intentContext, intents, passages, signals, weightedHistory, type Event, type Ranked } from "./ranking";
 import type { EngineeringQuestion, Investigation } from "../investigation/investigationModel";
 
 import { propose, type Authority } from "./planner";
@@ -38,7 +38,7 @@ export class RevisionGuard {
 export function score(request: Request): Reply {
   const { weights, intent } = weightedHistory(request.events);
   const event = request.events[request.events.length - 1];
-  const query = event ? signals[event.signal][1] : "";
+  const query = event && intent ? signals[event.signal][1] + " " + intentContext[intent] : "";
   const questions = bm25(query, request.questions.map(id => ({ id, text: passages[id] })));
   const distinct = !!intent && questions.length > 0 && questions[0].score > (questions[1]?.score ?? 0);
   return { ticket: request.ticket, weights, intent, backend: "BM25", questions,

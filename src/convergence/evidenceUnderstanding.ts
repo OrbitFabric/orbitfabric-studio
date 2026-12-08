@@ -92,6 +92,11 @@ export function buildEvidenceUnderstanding(
     } : null,
     records: evidence?.records.map((record) => presentEvidenceRecord(record, () => true, evidence)) ?? [],
     pending: { scenario: Boolean(scenarioSlot.pending), evidence: Boolean(evidenceSlot.pending), results: [...integrationSlot.contexts.values()].some((context) => Boolean(context.pending)) },
+    failedReads: {
+      scenario: Boolean(scenarioSlot.hydrationFailure),
+      results: [...integrationSlot.contexts.values()].some(context => Boolean(context.hydrationFailure)),
+      evidence: Boolean(evidenceSlot.hydrationFailure),
+    },
     failures: [scenarioSlot.hydrationFailure, evidenceSlot.hydrationFailure, ...[...integrationSlot.contexts.values()].map((context) => context.hydrationFailure)].filter(Boolean),
     availability: {
       scenario: loaded ? "available" : "unavailable",

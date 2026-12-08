@@ -31,7 +31,7 @@ export function InvestigationPanel({
   evidence,
   selection,
   inspection,
-  intelligence, navigation,
+  intelligence, navigation, advisoryEvidence,
   onInspect,
   onScenarios,
   onEvidence,
@@ -46,6 +46,7 @@ export function InvestigationPanel({
   inspection: Inspection | null;
   intelligence: SignalControls;
   navigation: unknown;
+  advisoryEvidence: EvidenceUnderstandingModel;
   onInspect: (target: Inspection) => void;
   onScenarios: () => void;
   onEvidence: () => void;
@@ -69,7 +70,7 @@ export function InvestigationPanel({
     setExplicit(question);
     update({ question });
     const signal = {participation:"entity", projection:"result", association:"evidence", compare:"compare", execution:"declaration"} as const;
-    intelligence.record(signal[question], question);
+    if (question !== "execution") intelligence.record(signal[question], question);
   }
   function resetAdvice() { setExplicit(null); intelligence.reset(); }
   const update = (patch: Partial<Investigation>) =>
@@ -210,7 +211,7 @@ export function InvestigationPanel({
           </div>
           <label><input type="checkbox" checked={intelligence.enabled}
             onChange={e => intelligence.setEnabled(e.target.checked)}/> Investigation assistance</label>
-          {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={evidence}
+          {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={advisoryEvidence}
             controls={intelligence} explicit={explicit} labels={questions} choose={choose} apply={update} navigation={navigation}/>}
           <div className="investigation-scope">
             <h3>Scope · explicitly selected declarations</h3>

@@ -28,10 +28,10 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
   const [neural, setNeural] = useState<{ id: string; value: NeuralResult } | null>(null);
   useEffect(() => {
     const event = input?.events[input.events.length - 1];
-    if (!reply || !event || !localModel) return;
+    if (!reply?.intent || !event || !localModel) return;
     const abort = new AbortController();
     const id = reply.ticket.requestId;
-    void rankLocal(id, event.signal, abort.signal).then(value => {
+    void rankLocal(id, event.signal, reply.intent, abort.signal).then(value => {
       if (!abort.signal.aborted) setNeural({ id, value });
     });
     return () => abort.abort();
@@ -44,6 +44,8 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
   const proposals = useMemo(() => explicit ? propose(authority, q) : [], [authority, explicit, q]);
   const preview = current && proposals.find(p => p.id === current.id);
   const reason = authority.reason ?? ranking?.error;
+  const scopeIssue = (q.question === "projection" || q.question === "association" ? authority.resultIssue : undefined) ??
+    (q.question === "association" ? authority.evidenceIssue : undefined);
   const ordered = result?.rows ? !!reply?.intent && rankingRows[0]?.score > rankingRows[1]?.score : reply?.diagnostic === "ordered";
   const questionIds = ordered ? rankingRows.map(r => r.id as EngineeringQuestion) : candidates;
   return <section className="question-advice" aria-label="Investigation assistance">
@@ -73,7 +75,7 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
     </details>
     <h3>Scope proposals</h3>
     <p>{!explicit ? "Choose a question explicitly to review a Scope." : explicit === "execution" ? "Unsupported execution query." :
-      reason ?? (!reply ? "Reading current context..." : !reply.scopes.length ? "No valid Scope. Check the Anchor, declarations, operands and exact producer bindings." :
+      reason ?? scopeIssue ?? (!reply ? "Reading current context..." : !reply.scopes.length ? "No valid Scope. Check the Anchor, declarations, operands and exact producer bindings." :
       "Review a proposal before applying it.")} Coverage UNKNOWN · assessment UNAVAILABLE.</p>
     {!!reply?.scopes.length && <label>Review Scope proposal <select value={current?.id ?? ""} onChange={event =>
       setReview({ requestId: reply.ticket.requestId, id: event.target.value })}>
