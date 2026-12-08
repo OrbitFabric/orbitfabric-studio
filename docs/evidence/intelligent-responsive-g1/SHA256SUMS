@@ -1,5 +1,5 @@
 e7e1a7fcb8f8d1ce6285f1f161909cb19a20a3afc82e6dd6d59ac54a6adace8e  ./NEWMAC.md
-fbac3deed2e790c411e59abe50a32c2012c2e10743abf7b740c1e10d47818bc4  ./README.md
+d5d6df6b5ad9e6c0f6fa1d853ab54687fe1991bc37ebd926c7cad9273cec4ca0  ./README.md
 e32e2a9d02da6361998aa6dfeb1ba360a86d38478cb440469f303f9b4d12c6f9  ./default-worker.json
 1d87dca776347e1ca5369c90197b66f1bee5ca3c4f4f2c17c64e1339a4e8878b  ./golden-worker.json
 2abdfafe775d28fd4242823e5a4a6e809a45d38e8f402e5e5bae663f7e82a7ad  ./local-model-measurements.json
@@ -10,6 +10,7 @@ e92e4091b37b7e537ba4223496d3aed6c3d95918585a85aa9779e76c7b3ba53f  ./logs/candida
 8fe4cdc2dbc8f90e836f4095d85d51cef5bc3312ebc78a22f9753d4064039974  ./logs/core-exports.txt
 54a654ddb7fcfc03db2adc0da2e206033e834bed1f6594becf8aeffb26dcc4e0  ./logs/default.txt
 874384f9f39d62d68663884609baf4e865d3f53f017908cb2979725d9362cfe1  ./logs/golden.txt
+215dd604f02875ebf1c49ceef1a68b6f4b2c40f9bbee4dd6b626635d9b4dbf82  ./native-gateway.json
 084a0cb54c69c8637a2278b75dbe4875c4c17ec3500f87f4865123bd7931b938  ./optional-environment.json
 efb30299a1a8a05f5c8d4e3d160e5a76dffcbee72c0e3c097bc0a751d0af1b9f  ./previous-checkpoints.tar.gz
 b10a32a953dadf37c37af913dc02be2c4d78a24b3db8b41445a840783db1e774  ./producer-identities.json
@@ -22,3 +23,5 @@ b10a32a953dadf37c37af913dc02be2c4d78a24b3db8b41445a840783db1e774  ./producer-ide
 afc9f31fc69cd976b14cdff86ee0c3ab106b41d60c276c0122b16f3abdf72c2f  ./screens/golden-disabled.jpg
 254b049158e41052f855dcb50714cd37c8caf6a6a6c4891d8292fc15942e6fea  ./screens/golden-monitor.jpg
 5561f0bd7acf4cbb3783f0336ab8ee3d74137509667af78617a3c4ebc7d3f0ec  ./screens/golden-review.jpg
+ceaf4ec44c4e1a747847685eb85855777016109a6beca573066bb26bcad82121  ./screens/native-disabled.png
+0f14cb8a58db67a01eaa2566ef675d4f50d826deca061a8340a541217fcf9243  ./screens/native-monitor.png

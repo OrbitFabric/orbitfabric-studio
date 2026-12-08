@@ -28,10 +28,12 @@ The immutable Intelligence Lab handoff is `bcf1925fc742b0aa175c9cb6e27829357cd53
 | Real producer walkthrough | PASS in Chromium on Golden and default. R1 stop acquisition includes the low-power autonomy context, exact command, authored action, COSMOS accounting and verified Evidence Set association. Backlog includes the exact data-product reference on atom-0030. Unsupported execution abstains from Scope generation. |
 | Presentation and fallback | PASS for monitor hidden/shown, compact keyboard access, exact graph emphasis, eight graph atoms, Capture callback, both Return paths, offline native controls in the browser, disabled assistance and unavailable worker. Neural initialization/scoring failure, timeout, cancellation and supersession preserve BM25 or native controls as appropriate. |
 | Real optional inference | PASS on the admitted four-question R1 catalog through the browser test transport and production Python runner. Actual CPU ONNX scores and runtime/model identities are retained. The model stays external to the Studio distribution. |
+| Compiled Tauri window, Linux/WebKitGTK | PASS, the production-path debug build opened the pinned Reference Mission and its R1 declaration through native Core. The native participation table displayed atom-0004. The worker supplied a proposal, explicit Apply succeeded, and the monitor displayed BM25. [Disabled](screens/native-disabled.png) · [Monitor](screens/native-monitor.png). |
+| Compiled optional Rust command | PASS, pinned local ONNX ranked the same four admitted questions in 1.161 s with the same four scores as browser replay. The native gateway rejected absent configuration, mismatched model bytes and a deliberately blocked process. [Raw outputs](native-gateway.json). |
 | REGIA on NewMac | NOT RUN on Fabrizio's machine. The native manual review requires the target machine and REGIA observation. |
 | Independent engineer usefulness | NOT RUN. The journeys demonstrate functionality. Relative intent and relevance scores have no calibrated confidence or productivity interpretation. |
 
-The final five-job CI conclusion, compiled WebKitGTK walkthrough, native optional gateway results, immutable review HEAD/TREE and links to native screenshots are recorded in the [PR handoff](https://github.com/OrbitFabric/orbitfabric-studio/pull/366). The first desktop walkthrough confirmed mission opening but selected the child mission directory, which intentionally has no authority over sibling Scenario files. The corrected test selects the workspace root through the existing launcher.
+The corrected desktop qualification and all five CI jobs passed on HEAD `7116588b0dbc7ac59c479fc27bfd0d79a0d66d5f`, TREE `d9807b54074050ee736b7725d13790f00abbaf71`. The final handoff adds the native evidence bytes and this result to the same source and test configuration. [Qualified CI run](https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48031201239) · [Final PR HEAD/TREE](https://github.com/OrbitFabric/orbitfabric-studio/pull/366). The first desktop walkthrough confirmed mission opening but selected the child mission directory, which intentionally has no authority over sibling Scenario files. The corrected test selects the workspace root through the existing launcher.
 
 ## Producer authority and presentation
 
@@ -52,6 +54,10 @@ Local Linux x86_64 review host, Intel Xeon Platinum 8573C, Chromium 158. The wor
 | Local ONNX runner, fresh one-request process | 12 | 597.9 ms | 1094.1 ms |
 
 The 50 ms provisional warm target was met on this case. Model size is 91,011,230 bytes, tokenizer size 711,396 bytes, peak runner child RSS 206,688 KiB. Each call initializes the interpreter and model. Filesystem caches could already be warm. The browser-to-runner observations were 1,416 ms and 912 ms including the test transport. NewMac timings and maximum-population latency are unmeasured.
+
+The compiled native harness ZIP had SHA-256 `a865209b70c9a02a890f100cea524764d2cf29c7a50c7b8f431fbae67dd766bf`. The native screenshots ZIP had SHA-256 `e23d860234a10c77c172f6168a48e7fe363e4b15365be4594904f0f3374fd72d`. Both archives were checked against GitHub Actions artifact digests.
+
+The injected native blocking case returned the expected deadline error. The external harness took 5.013 s, including test startup, child termination and reaping. This exceeded five seconds by 13 ms at the harness boundary. The UI deadline is configured at five seconds. Exact end-to-end deadline compliance on NewMac remains open.
 
 ## Evidence and limitations
 
