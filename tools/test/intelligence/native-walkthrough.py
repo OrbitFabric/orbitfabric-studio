@@ -69,7 +69,7 @@ try:
     exists(".launcher-panel")
     # Seed only ordinary launcher preferences. All engineering reads use the production IPC.
     js("localStorage.setItem('orbitfabric-studio.recent-missions',JSON.stringify([arguments[0]]));",
-       str((args.reference / "mission").resolve()))
+       str(args.reference.resolve()))
     command("POST", route + "/refresh", {})
     exists(".recent-mission")
     js("document.querySelector('.recent-mission').click()")
@@ -91,7 +91,7 @@ try:
     js("""const label=[...document.querySelectorAll('label')].find(l=>l.textContent.trim()==='Investigation assistance');
           label.querySelector('input').click();""")
     exists(".advice-questions button")
-    js("document.querySelector('.advice-questions button').click()")
+    js("Array.from(document.querySelectorAll('.advice-questions button')).find(b => b.textContent.includes('Where does this subject participate?')).click()")
     wait(lambda: js("return !!document.querySelector('.question-advice select option:nth-child(2)')"), "worker Scope proposal")
     js("""const s=document.querySelector('.question-advice select'); s.selectedIndex=1;
           s.dispatchEvent(new Event('change',{bubbles:true}));""")

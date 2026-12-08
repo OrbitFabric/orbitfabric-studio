@@ -1,0 +1,2 @@
+Exported real Core reports for browser acceptance
+Retained 5 explicit Core declarations with exact source hashes

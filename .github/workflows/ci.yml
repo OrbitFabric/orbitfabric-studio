@@ -214,7 +214,7 @@ jobs:
           path: .g1-desktop/
 
       - name: Retain native G1 review harness
-        if: github.head_ref == 'studio/intelligent-responsive-g1'
+        if: always() && github.head_ref == 'studio/intelligent-responsive-g1' && hashFiles('src-tauri/target/debug/orbitfabric-studio') != ''
         run: |
           set -euo pipefail
           mkdir -p /tmp/studio-g1-native
@@ -225,7 +225,7 @@ jobs:
           sha256sum studio-tests > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
-        if: github.head_ref == 'studio/intelligent-responsive-g1'
+        if: always() && github.head_ref == 'studio/intelligent-responsive-g1' && hashFiles('src-tauri/target/debug/orbitfabric-studio') != ''
         with:
           name: irs-native-review-harness
           path: /tmp/studio-g1-native/
