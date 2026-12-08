@@ -1,0 +1,19 @@
+{
+  "questions": {
+    "participation": "Where does this subject participate? Find declared Scenario atoms referencing the exact selected entity.",
+    "projection": "How was this Scenario projected? Inspect integration Result mapping and projected or not projected declaration atoms.",
+    "association": "What evidence is associated? Inspect Evidence Set association and provenance for an exact Scenario and Result.",
+    "compare": "How do two declared intents differ? Compare two distinct selected Scenario declarations and their authored content."
+  },
+  "signals": {
+    "entity": "exact selected entity subject participate",
+    "operation": "declared action command subject participate",
+    "data": "data product selected entity subject participate",
+    "relation": "selected entity declared relationship",
+    "atom": "scenario atoms declared subject",
+    "declaration": "selected scenario declarations authored content",
+    "result": "integration Result mapping projected declaration atoms",
+    "evidence": "evidence set association and provenance",
+    "compare": "compare two distinct selected scenario declarations"
+  }
+}

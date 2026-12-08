@@ -1,3 +1,4 @@
+mod question_rank;
 mod adapter_lifecycle;
 mod capture;
 mod source_inventory;
@@ -735,6 +736,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            question_rank::rank_local_questions,
+            question_rank::cancel_question_rank,
             resolve_mission_source,
             resolve_core_executable,
             run_core_version,

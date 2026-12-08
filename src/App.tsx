@@ -1,3 +1,4 @@
+import { useSignals } from "./features/intelligence/useSignals";
 import { ToolGlyph } from "./features/presentation/ToolGlyph";
 import { SourceInventoryProvider, SourceBrowser } from "./features/experience/SourceInventory";
 import type { SelectionOrigin, StudioSelection } from "./mission/selection";
@@ -85,6 +86,7 @@ function App() {
   const [returnContext,setReturnContext] = useState<{view:MissionWorkspaceView;inspection:Inspection|null;top:number;primaryTop:number}|null>(null);
   const presentationMemory = useMemo(() => new Map<string,unknown>(), [state.activeSession?.sessionId,state.activeSession?.generation]);
   const membershipKey = `${state.activeSession?.sessionId}:${state.activeSession?.generation}`;
+  const intelligence = useSignals(membershipKey, !!state.opening);
   const [inspectionState, setInspectionState] = useState<{membership:string;current: Inspection | null; history: Inspection[]}>({membership:membershipKey,current:null,history:[]});
   // A Return checkpoint restores the original reading, not only the Inspector.
   // Entries are ephemeral and invalidated by a new Mission generation.
@@ -109,8 +111,12 @@ function App() {
     }
     setInspectionState(s => advanceInspection(s,membershipKey,next));
   }
+  function inspectUser(next: Inspection) {
+    intelligence.inspect(next);
+    inspect(next);
+  }
   function selectEntity(subject:EntityRef,origin:SelectionOrigin) {
-    inspect({kind:"entity",entity:subject});
+    inspectUser({kind:"entity",entity:subject});
     dispatch({type:"SELECTION_CHANGED",subject,origin});
   }
   useEffect(() => {
@@ -671,10 +677,10 @@ function App() {
       <section className="studio-main-surface">
         <div className="studio-capture-surface">
       <InvestigationPanel key={`${session.sessionId}:${session.generation}`} session={session} slot={state.scenario} evidence={evidenceModel}
-        selection={selectedEntity} inspection={inspection} onInspect={inspect}
+        selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
         onScenarios={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("scenarios");}}
         onEvidence={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("evidence");}}
-        canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}
+        canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){intelligence.reset();dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}
         disabled={isOpeningReplacement}/>
 
         <div
@@ -689,8 +695,8 @@ function App() {
                 onChooseResult={()=>void chooseReplayResult()} onChooseEvidence={()=>void chooseEvidenceSet()} /></>
             ) : state.view === "scenarios" ? (
               <div className="scenario-layout"><div className="scenario-surface"><ScenarioSources><SourceBrowser kind="scenario" onLoad={chooseScenario} disabled={isOpeningReplacement||!!scenarioModel.pending} selectedPath={scenarioModel.sourcePath}/></ScenarioSources>
-              <ScenarioWorkspace onRepresented={reportRepresentation} selectedRelation={inspection?.kind === "relation" ? inspection.id : null} onInspectRelation={id=>inspect({kind:"relation",id})} selectedAtom={inspection?.kind === "atom" && inspection.scenario.sourceSha256 === scenarioModel.sourceSha256 ? inspection.atom.id : null}
-                onInspectAtom={atom => inspect({kind:"atom",atom,scenario:scenarioModel})} model={scenarioModel} session={session} selectedEntity={inspection?.kind === "entity" ? inspection.entity : null}
+              <ScenarioWorkspace onRepresented={reportRepresentation} selectedRelation={inspection?.kind === "relation" ? inspection.id : null} onInspectRelation={id=>inspectUser({kind:"relation",id})} selectedAtom={inspection?.kind === "atom" && inspection.scenario.sourceSha256 === scenarioModel.sourceSha256 ? inspection.atom.id : null}
+                onInspectAtom={atom => inspectUser({kind:"atom",atom,scenario:scenarioModel})} model={scenarioModel} session={session} selectedEntity={inspection?.kind === "entity" ? inspection.entity : null}
                 disabled={isOpeningReplacement} pickerFailure={scenarioPickerFailure}
                 onChoose={()=>void chooseScenario()} onRefresh={refreshScenario}
                 onInspectEntity={(subject) => selectEntity(subject,"scenarios")}
@@ -723,11 +729,11 @@ function App() {
                 subject={selectedEntity}
                 contextPath={state.selection.contextPath}
                 onFollow={(step) => {
-                  inspect({ kind: "entity", entity: step.to });
+                  inspectUser({ kind: "entity", entity: step.to });
                   dispatch({ type: "CONTEXT_EDGE_FOLLOWED", step, origin: "context-map" });
                 }}
                 onNavigateMap={(subject, path) =>
-                  (inspect({kind:"entity",entity:subject}),dispatch({
+                  (inspectUser({kind:"entity",entity:subject}),dispatch({
                     type: "CONTEXT_PATH_REPLACED",
                     subject,
                     path,
@@ -753,8 +759,8 @@ function App() {
             ) : (
               <>
               <MissionPerspective onNavigate={changeWorkspaceView} onRepresented={reportRepresentation} key={`${session.sessionId}:${session.generation}`} session={session} selected={inspection?.kind === "entity" ? inspection.entity : null} selectedRelation={inspection?.kind === "relation" ? inspection.id : null}
-                onInspect={entity => { inspect({kind:"entity",entity}); dispatch({type:"SELECTION_CHANGED",subject:entity,origin:"atlas"}); }}
-                onRelation={id => inspect({kind:"relation",id})}/>
+                onInspect={entity => { inspectUser({kind:"entity",entity}); dispatch({type:"SELECTION_CHANGED",subject:entity,origin:"atlas"}); }}
+                onRelation={id => inspectUser({kind:"relation",id})}/>
               </>
             )}
           </div>
@@ -769,6 +775,7 @@ function App() {
               dispatch({type:"SELECTION_CHANGED",subject:null,origin:null});
             }}
             onReturn={inspectionHistory.length ? () => {
+              intelligence.reset();
               const previous = inspectionHistory[inspectionHistory.length - 1];
               const checkpoint = inspectionReturnFrames.current.pop();
               setInspection(previous);
@@ -799,18 +806,18 @@ function App() {
                 dispatch({ type: "SELECTION_CHANGED", subject: null, origin: null });
               }}
               onFollowRelationship={(step) =>
-                (inspect({kind:"entity",entity:step.to}),dispatch({ type: "CONTEXT_PATH_REPLACED", subject: step.to,
+                (inspectUser({kind:"entity",entity:step.to}),dispatch({ type: "CONTEXT_PATH_REPLACED", subject: step.to,
                   path: [...(selectedEntity?.id === step.from.id && selectedEntity.domain === step.from.domain ? state.selection.contextPath : []), step], origin: "xray" }))
               }
               onTruncateContextPath={(subject, length) =>
-                (inspect({kind:"entity",entity:subject}),dispatch({
+                (inspectUser({kind:"entity",entity:subject}),dispatch({
                   type: "CONTEXT_PATH_TRUNCATED",
                   subject,
                   length,
                   origin: "xray",
                 }))
               }
-            /> : <InspectionContent target={inspection} session={session} onEntity={entity => inspect({kind:"entity",entity})}/>}
+            /> : <InspectionContent target={inspection} session={session} onEntity={entity => inspectUser({kind:"entity",entity})}/>}
           </InspectorFrame> : null}
         </div>
         </div>
