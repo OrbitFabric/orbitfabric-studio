@@ -96,6 +96,7 @@ function App() {
   const reportRepresentation=useCallback((identities:string[])=>setRepresentation({context:representationContext,identities}),[representationContext]);
   const inspection = inspectionState.membership === membershipKey ? inspectionState.current : null;
   const inspectionHistory = inspectionState.membership === membershipKey ? inspectionState.history : [];
+  const adviceNavigation = useMemo(() => ({ inspection, view: state.view, selection: state.selection }), [inspection, state.view, state.selection]);
   const setInspection = (current: Inspection | null) => setInspectionState(s => ({...s,current}));
   const setInspectionHistory = (history: Inspection[] | ((h:Inspection[])=>Inspection[])) => setInspectionState(s => ({...s,history:typeof history === 'function' ? history(s.history) : history}));
   function inspect(next: Inspection) {
@@ -677,7 +678,7 @@ function App() {
       <section className="studio-main-surface">
         <div className="studio-capture-surface">
       <InvestigationPanel key={`${session.sessionId}:${session.generation}`} session={session} slot={state.scenario} evidence={evidenceModel}
-        selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
+        intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
         onScenarios={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("scenarios");}}
         onEvidence={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("evidence");}}
         canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){intelligence.reset();dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}

@@ -37,3 +37,56 @@ test("only complete finite current worker replies survive revision, ABA and disa
   guard.begin("b",2); guard.begin("a",1); assert.equal(validReply(guard,request,reply),false);
   guard.reset(); assert.equal(validReply(guard,request,reply),false);
 });
+const { propose } = require("../../.test-dist/features/intelligence/planner.js");
+const { readAuthority, reviewedTransition } = require("../../.test-dist/features/intelligence/authority.js");
+const { consumeScenarioReport } = require("../../.test-dist/convergence/scenarioProtocol.js");
+const { admitObservation, observationKey, initialInvestigation } = require("../../.test-dist/features/investigation/investigationModel.js");
+const { entityKey } = require("../../.test-dist/mission/entityRef.js");
+import { readFileSync } from "node:fs";
+function realDeclaration() {
+  const declaration = consumeScenarioReport(readFileSync("tests/fixtures/sp3-r1/scenario-declaration.json","utf8"));
+  const anchor = {domain:"commands",id:"payload.stop_acquisition"};
+  const session = {sessionId:"mission",generation:4,snapshot:{mission:{id:declaration.mission.id,model_version:declaration.mission.modelVersion}},
+    readModel:{entityRecordsByKey:new Map([[entityKey(anchor),anchor]])}};
+  const observation = {membership:session,targetPath:"payload_stop_acquisition_verification.yaml",declaration};
+  const population = admitObservation(new Map(),observation,session);
+  const evidence = {pending:{},failures:[],results:[],records:[],atoms:[],scenario:null,evidenceSet:null};
+  return {session, population, evidence, observation, q:{...initialInvestigation,anchor}};
+}
+test("R1 declaration proposes exact command participation only after review", () => {
+  const {session,population,evidence,q,observation}=realDeclaration();
+  const authority=readAuthority(session,population,q,evidence);
+  assert.equal(authority.declarations[0].matches,1);
+  const [proposal]=propose(authority,q);
+  assert.deepEqual(q.scope,[]);
+  assert.deepEqual(reviewedTransition(session,population,q,evidence,proposal.id).scope,[observationKey(observation)]);
+  assert.equal(reviewedTransition({...session,generation:5},population,q,evidence,proposal.id),null);
+  for(const stale of [{pending:{scenario:true}},{failures:["retained refresh"]},{records:Array(49)}])
+    assert.equal(reviewedTransition(session,population,q,{...evidence,...stale},proposal.id),null);
+  assert.deepEqual(propose({...authority,anchorKnown:false},q),[]);
+  assert.deepEqual(propose(authority,{...q,question:"execution"}),[]);
+  assert.deepEqual(propose(authority,{...q,question:"association"}),[]);
+});
+test("selected scope and ordered qualifiers constrain candidates, aliases and dangling keys fail closed", () => {
+  const decl = key=>({key, source:key, matches:0, results:[]});
+  const authority={reason:null,anchorKnown:true,declarations:[decl("a"),decl("b"),{...decl("x"),source:"a"}]};
+  const q={...initialInvestigation,question:"compare",left:"b"};
+  assert.deepEqual(propose(authority,{...q,scope:["a","b"]}).map(x=>x.scope),[["b","a"]]);
+  assert.deepEqual(propose(authority,{...q,left:"a",right:"x"}),[]);
+  assert.deepEqual(propose(authority,{...q,scope:["missing"]}),[]);
+  assert.deepEqual(propose(authority,{...q,left:"a",right:"a"}),[]);
+});
+test("same display name and Evidence Set presence cannot repair wrong accounting or unrelated associations", () => {
+  const {session,population,evidence,q,observation}=realDeclaration();
+  const d=observation.declaration;
+  const e={...evidence,scenario:{id:d.scenario.id,sha256:d.source.scenarioSha256},evidenceSet:{id:"set"},
+    atoms:[{projections:[{resultSha256:"r",availability:"stale"}]}],results:[{sha256:"r",evidence:[]}]};
+  const projection={...q,question:"projection"};
+  const scopes=(model,question)=>propose(readAuthority(session,population,question,model),question);
+  assert.deepEqual(scopes(e,projection),[]);
+  e.atoms[0].projections[0].availability="current";
+  assert.equal(scopes(e,projection).length,1);
+  assert.deepEqual(scopes({...e,scenario:{...e.scenario,sha256:"wrong"}},projection),[]);
+  assert.deepEqual(scopes(e,{...q,question:"association"}),[]);
+  assert.deepEqual(scopes(e,{...projection,resultSha256:"foreign"}),[]);
+});

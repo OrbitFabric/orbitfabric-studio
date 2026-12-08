@@ -1,14 +1,16 @@
 import { bm25, candidates, intents, passages, signals, weightedHistory, type Event, type Ranked } from "./ranking";
 import type { EngineeringQuestion, Investigation } from "../investigation/investigationModel";
 
+import { propose, type Authority } from "./planner";
+
 export interface Ticket { version: 1; sessionId: string; generation: number; revision: number; requestId: string }
 export interface Request {
   ticket: Ticket;
   events: Event[];
   explicit: EngineeringQuestion | null;
-  qualifiers: Pick<Investigation, "anchor" | "scope" | "resultSha256" | "left" | "right">;
+  qualifiers: Investigation;
   questions: typeof candidates;
-  scopes: { id: string; text: string }[];
+  authority: Authority;
 }
 export interface Reply {
   ticket: Ticket;
@@ -40,7 +42,7 @@ export function score(request: Request): Reply {
   const questions = bm25(query, request.questions.map(id => ({ id, text: passages[id] })));
   const distinct = !!intent && questions.length > 0 && questions[0].score > (questions[1]?.score ?? 0);
   return { ticket: request.ticket, weights, intent, backend: "BM25", questions,
-    scopes: bm25(query, request.scopes), diagnostic: distinct ? "ordered" : "no distinct signal" };
+    scopes: bm25(query, request.explicit ? propose(request.authority, request.qualifiers) : []), diagnostic: distinct ? "ordered" : "no distinct signal" };
 }
 export function completeScores(value: unknown, ids: string[]): value is Ranked[] {
   if (!Array.isArray(value) || value.length !== ids.length) return false;
@@ -54,5 +56,5 @@ export function validReply(guard: RevisionGuard, request: Request, value: unknow
     r.weights.every(w => Number.isFinite(w) && w >= 0 && w <= 1) &&
     (r.intent === null || intents.some(i => i === r.intent)) &&
     (r.diagnostic === "ordered" || r.diagnostic === "no distinct signal") &&
-    completeScores(r.questions, request.questions) && completeScores(r.scopes, request.scopes.map(s => s.id));
+    completeScores(r.questions, request.questions) && completeScores(r.scopes, (request.explicit ? propose(request.authority, request.qualifiers) : []).map(s => s.id));
 }

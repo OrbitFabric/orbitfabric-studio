@@ -1,3 +1,5 @@
+import { QuestionAdvice } from "../intelligence/QuestionAdvice";
+import type { SignalControls } from "../intelligence/useSignals";
 import { useMemo, useState } from "react";
 import type { MissionSession } from "../../mission/MissionSession";
 import { entityKey, type EntityRef } from "../../mission/entityRef";
@@ -29,6 +31,7 @@ export function InvestigationPanel({
   evidence,
   selection,
   inspection,
+  intelligence, navigation,
   onInspect,
   onScenarios,
   onEvidence,
@@ -41,6 +44,8 @@ export function InvestigationPanel({
   evidence: EvidenceUnderstandingModel;
   selection: EntityRef | null;
   inspection: Inspection | null;
+  intelligence: SignalControls;
+  navigation: unknown;
   onInspect: (target: Inspection) => void;
   onScenarios: () => void;
   onEvidence: () => void;
@@ -59,6 +64,14 @@ export function InvestigationPanel({
   const [navigationCheckpoint, setNavigationCheckpoint] =
     useState<Investigation | null>(null);
   const q = state.current;
+  const [explicit, setExplicit] = useState<EngineeringQuestion | null>(null);
+  function choose(question: EngineeringQuestion) {
+    setExplicit(question);
+    update({ question });
+    const signal = {participation:"entity", projection:"result", association:"evidence", compare:"compare", execution:"declaration"} as const;
+    intelligence.record(signal[question], question);
+  }
+  function resetAdvice() { setExplicit(null); intelligence.reset(); }
   const update = (patch: Partial<Investigation>) =>
     setState((s) => transitionInvestigation(s, { ...s.current, ...patch }));
   const answer = useMemo(
@@ -71,6 +84,7 @@ export function InvestigationPanel({
       const next = admitObservation(population, slot.accepted, session);
       setPopulation(next);
       const k = observationKey(slot.accepted);
+      intelligence.record("declaration", k);
       update({ scope: [...new Set([...q.scope, k])] });
       setFailure(null);
     } catch (e) {
@@ -113,6 +127,7 @@ export function InvestigationPanel({
           className="secondary-action"
           disabled={!subject || disabled}
           onClick={() => {
+            if (subject) intelligence.inspect({kind:"entity",entity:subject});
             update({ anchor: subject });
             setOpen(true);
           }}
@@ -129,6 +144,7 @@ export function InvestigationPanel({
         <button
           className="secondary-action"
           onClick={() => {
+            resetAdvice();
             setState((s) => ({ ...s, current: navigationCheckpoint }));
             setNavigationCheckpoint(null);
             onReturnContext();
@@ -147,7 +163,7 @@ export function InvestigationPanel({
                 aria-label="Question"
                 value={q.question}
                 onChange={(e) =>
-                  update({ question: e.target.value as EngineeringQuestion })
+                  choose(e.target.value as EngineeringQuestion)
                 }
               >
                 {Object.entries(questions).map(([id, label]) => (
@@ -166,6 +182,7 @@ export function InvestigationPanel({
                   const r = session.readModel.entityRecordsByKey.get(
                     e.target.value,
                   );
+                  if (r) intelligence.inspect({kind:"entity",entity:r});
                   update({ anchor: r ? { domain: r.domain, id: r.id } : null });
                 }}
               >
@@ -180,16 +197,21 @@ export function InvestigationPanel({
             <button
               className="secondary-action"
               disabled={!state.history.length}
-              onClick={() =>
+              onClick={() => {
+                resetAdvice();
                 setState((s) => ({
                   current: s.history[s.history.length - 1],
                   history: s.history.slice(0, -1),
-                }))
-              }
+                }));
+              }}
             >
               Return to previous investigation
             </button>
           </div>
+          <label><input type="checkbox" checked={intelligence.enabled}
+            onChange={e => intelligence.setEnabled(e.target.checked)}/> Investigation assistance</label>
+          {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={evidence}
+            controls={intelligence} explicit={explicit} labels={questions} choose={choose} apply={update} navigation={navigation}/>}
           <div className="investigation-scope">
             <h3>Scope · explicitly selected declarations</h3>
             <p>
@@ -244,7 +266,7 @@ export function InvestigationPanel({
                 <select
                   aria-label="Exact Result"
                   value={q.resultSha256}
-                  onChange={(e) => update({ resultSha256: e.target.value })}
+                  onChange={e => { intelligence.record("result", e.target.value); update({ resultSha256: e.target.value }); }}
                 >
                   <option value="">Choose loaded Result</option>
                   {evidence.results.map((r) => (
