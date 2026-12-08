@@ -69,3 +69,34 @@ pub async fn rank_local_questions(id: String, signal: String, questions: Vec<Str
     cancel_question_rank(id);
     outcome.map_err(|_| "Ranker unavailable")?
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn questions() -> Vec<String> {
+        ["participation", "projection", "association", "compare"]
+            .iter().map(|q| q.to_string()).collect()
+    }
+
+    #[test]
+    fn gateway_rejects_foreign_question_before_process_creation() {
+        let rejected = tauri::async_runtime::block_on(rank_local_questions(
+            "00000000-0000-4000-8000-000000000001".into(), "result".into(), vec!["execution".into()]));
+        assert_eq!(rejected.unwrap_err(), "Invalid question population");
+    }
+
+    #[test]
+    #[ignore = "requires explicitly configured pinned local model and Python environment"]
+    fn real_local_question_rank() {
+        let rows = tauri::async_runtime::block_on(rank_local_questions(
+            "00000000-0000-4000-8000-000000000002".into(), "result".into(), questions())).unwrap();
+        let scores = rows.as_array().unwrap();
+        assert_eq!(scores.len(), 4);
+        for (row, id) in scores.iter().zip(questions()) {
+            assert_eq!(row["id"], id);
+            assert!(row["score"].as_f64().unwrap().is_finite());
+        }
+        println!("Local MiniLM scores {rows}");
+    }
+}
