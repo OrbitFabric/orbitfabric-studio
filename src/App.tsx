@@ -1,3 +1,4 @@
+import { RepresentationFocus } from "./features/intelligence/representationFocus";
 import { useSignals } from "./features/intelligence/useSignals";
 import { ToolGlyph } from "./features/presentation/ToolGlyph";
 import { SourceInventoryProvider, SourceBrowser } from "./features/experience/SourceInventory";
@@ -140,6 +141,10 @@ function App() {
   const scenarioHydrator = useMemo(() => new ScenarioHydrator(new TauriCoreGateway()), []);
   const scenarioModel = useMemo(() => buildScenarioUnderstanding(state.scenario), [state.scenario]);
   const evidenceModel = useMemo(() => buildEvidenceUnderstanding(state.scenario, state.integration, state.evidence), [state.scenario, state.integration, state.evidence]);
+  const lastSignal = intelligence.events[intelligence.events.length - 1];
+  const focusIdentity = intelligence.active && inspection && !evidenceModel.failures.length &&
+    !Object.values(evidenceModel.pending).some(Boolean) && lastSignal?.identity === inspectionIdentity(inspection)
+    ? lastSignal.identity : null;
   const integrationGateway = useMemo(() => new TauriIntegrationGateway(), []);
   const integrationHydrator = useMemo(() => new IntegrationResultHydrator(integrationGateway), [integrationGateway]);
   const evidenceHydrator = useMemo(() => new EvidenceManifestHydrator(new TauriEvidenceGateway()), []);
@@ -543,7 +548,7 @@ function App() {
 
 
   return (
-    <PresentationMemory.Provider value={presentationMemory}><SourceInventoryProvider key={membershipKey} session={session}><main className="studio-shell">
+    <RepresentationFocus.Provider value={focusIdentity}><PresentationMemory.Provider value={presentationMemory}><SourceInventoryProvider key={membershipKey} session={session}><main className="studio-shell">
       <header className="studio-topbar">
         <div className="mission-title-block">
           <span className="studio-wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(-40 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(40 16 16)"/><circle cx="16" cy="16" r="3"/></svg>OrbitFabric Studio</span>
@@ -836,7 +841,7 @@ function App() {
           }}
         />
       ) : null}
-    </main></SourceInventoryProvider></PresentationMemory.Provider>
+    </main></SourceInventoryProvider></PresentationMemory.Provider></RepresentationFocus.Provider>
   );
 }
 

@@ -1,9 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { RevisionGuard, validReply, type Reply, type Request } from "./protocol";
 
 export type Input = Omit<Request, "ticket"> & { sessionId: string; generation: number };
-export function useRanking(input: Input | null) {
-  const guard = useRef(new RevisionGuard());
+export function useRanking(input: Input | null, guard: RefObject<RevisionGuard>) {
   const worker = useRef<Worker | null>(null);
   const [state, setState] = useState<{ input: Input; reply?: Reply; error?: string } | null>(null);
   useLayoutEffect(() => {

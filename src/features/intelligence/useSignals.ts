@@ -1,9 +1,11 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, useRef } from "react";
 import { appendEvent, type Event, type Signal } from "./ranking";
 import type { Inspection } from "../experience/inspection";
+import { RevisionGuard } from "./protocol";
 import { inspectionIdentity } from "../experience/inspection";
 
 export function useSignals(membership: string, blocked: boolean) {
+  const guard = useRef(new RevisionGuard());
   const [enabled, setEnabled] = useState(false);
   const [events, setEvents] = useState<Event[]>([]);
   useLayoutEffect(() => { setEvents([]); }, [membership, blocked, enabled]);
@@ -19,6 +21,6 @@ export function useSignals(membership: string, blocked: boolean) {
       domain === "data_products" ? "data" : "entity";
     record(signal, inspectionIdentity(target));
   }
-  return { enabled, active, setEnabled, events, record, inspect, reset: () => setEvents([]) };
+  return { guard, enabled, active, setEnabled, events, record, inspect, reset: () => setEvents([]) };
 }
 export type SignalControls = ReturnType<typeof useSignals>;

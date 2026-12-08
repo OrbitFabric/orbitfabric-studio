@@ -90,3 +90,36 @@ test("same display name and Evidence Set presence cannot repair wrong accounting
   assert.deepEqual(scopes(e,{...q,question:"association"}),[]);
   assert.deepEqual(scopes(e,{...projection,resultSha256:"foreign"}),[]);
 });
+const {rankLocal}=require("../../.test-dist/features/intelligence/neuralGateway.js");
+test("optional scoring failures retain BM25 and only send finite vocabulary", async () => {
+  for (const response of [[],null,[{id:"projection",score:NaN}]]) {
+    const result=await rankLocal("local-id","operation",new AbortController().signal,async (cmd,args)=>{
+      assert.equal(cmd,"rank_local_questions");
+      assert.deepEqual(Object.keys(args).sort(),["id","questions","signal"]);
+      return response;
+    });
+    assert.equal(result.status,"Malformed local model reply");
+    assert.equal(result.rows,undefined);
+  }
+  assert.equal((await rankLocal("id","result",new AbortController().signal,async()=>{throw Error("init failed");})).rows,undefined);
+});
+test("local neural request cancels during scoring and ignores a late reply",async()=>{
+  const abort=new AbortController(),calls=[];
+  let finish;
+  const pending=rankLocal("id","evidence",abort.signal,(cmd)=>{
+    calls.push(cmd);
+    return cmd==="cancel_question_rank"?Promise.resolve():new Promise(resolve=>{finish=resolve;});
+  });
+  abort.abort();
+  assert.equal((await pending).status,"Cancelled");
+  finish([]);
+  assert.deepEqual(calls,["rank_local_questions","cancel_question_rank"]);
+});
+test("local neural request uses a five second end-to-end hard deadline",async()=>{
+  const calls=[];
+  const result=await rankLocal("timeout","data",new AbortController().signal,async(cmd)=>{
+    calls.push(cmd); if(cmd==="rank_local_questions") return new Promise(()=>{});
+  });
+  assert.equal(result.status,"Local model deadline exceeded");
+  assert.deepEqual(calls,["rank_local_questions","cancel_question_rank"]);
+});
