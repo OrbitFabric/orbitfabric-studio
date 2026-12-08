@@ -199,6 +199,20 @@ jobs:
       - name: Tauri production-path debug build
         run: npm run tauri -- build --debug --no-bundle
 
+      - name: Walk the compiled Studio window through native Core and WebKitGTK
+        if: github.head_ref == 'studio/intelligent-responsive-g1'
+        run: |
+          sudo apt-get install -y webkit2gtk-driver xvfb
+          xvfb-run -a dbus-run-session -- python tools/test/intelligence/native-walkthrough.py \
+            src-tauri/target/debug/orbitfabric-studio scenario-reference .g1-desktop
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.head_ref == 'studio/intelligent-responsive-g1'
+        with:
+          name: irs-native-webkitgtk-walkthrough
+          include-hidden-files: true
+          path: .g1-desktop/
+
       - name: Retain native G1 review harness
         if: github.head_ref == 'studio/intelligent-responsive-g1'
         run: |

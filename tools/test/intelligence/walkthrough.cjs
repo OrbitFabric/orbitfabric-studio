@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { performance } = require("node:perf_hooks");
+const { observeWorker, measureWorker } = require("./worker-measurements.cjs");
 const vocabulary = require("../../../src/features/intelligence/vocabulary.json");
 
 async function main() {
@@ -27,6 +28,7 @@ async function main() {
   const close = async () => { if (await question.isVisible()) await btn("Close investigation").click(); };
   const waitText = (selector, fragment) => page.waitForFunction(([s,t])=>document.querySelector(s)?.textContent.includes(t),[selector,fragment]);
   try {
+    await observeWorker(page);
     await page.goto(base+"/tools/test/scenario-browser/index.html?evidence=r1");
     await btn("Open Mission").click();
     await page.locator(".participant-card").first().waitFor();
@@ -65,6 +67,8 @@ async function main() {
     await btn("Capture full current Studio surface as PNG").click();
     await page.waitForFunction(()=>!!window.__convergenceCapture,{},{timeout:45000});
     assert.equal(await page.locator(".scenario-engineering-canvas").first().locator(".react-flow__nodes > .react-flow__node").count(),nodes);
+    await btn("Return to previous subject").click();
+    await waitText(".experience-inspector","payload.stop_acquisition");
     await open();
     await btn("Include loaded declaration").click();
     await review.waitFor();
@@ -124,12 +128,17 @@ async function main() {
       await page.getByLabel("Try configured local MiniLM").uncheck();
       console.log("PASS real local ONNX on admitted questions through browser test transport",JSON.stringify(neural));
     }
+    const timing=await measureWorker(page);
+    fs.writeFileSync(path.join(directory,identity+"-worker.json"),JSON.stringify(timing,null,2)+"\n");
+    console.log("Worker round trip on admitted context", JSON.stringify(timing));
     await question.selectOption("execution");
     await waitText(".answer-boundary","UNSUPPORTED");
     assert.equal(await review.count(),0);
     await btn("Return to previous investigation").click();
     assert.notEqual(await question.inputValue(),"execution");
     await waitText(".intelligence-monitor","0 of 64 signals");
+    await btn("Return to investigation context").click();
+    assert.equal(await page.getByLabel("Anchor",{exact:true}).locator("option:checked").innerText(),"commands:payload.stop_acquisition");
     await close();
     await nav("Scenarios");
     await page.locator(".scenario-sources > summary").click();
@@ -152,6 +161,16 @@ async function main() {
     assert.equal(await page.locator(".question-advice").count(),0);
     assert.equal(await page.getByLabel("Anchor",{exact:true}).locator("option:checked").innerText(),"data_products:radiation_histogram");
     console.log("PASS unsupported query, Return, backlog exact data-product participation, compact keyboard and disable");
+    await page.context().setOffline(true);
+    await question.selectOption("execution");
+    await waitText(".answer-boundary","UNSUPPORTED");
+    // Worker construction failure must leave the native answer reachable.
+    await page.evaluate(() => {window.Worker=class {constructor(){throw Error("Worker disabled by host");}};});
+    await assistance.check();
+    await waitText(".question-advice","Local worker unavailable");
+    await question.selectOption("participation");
+    await waitText(".investigation-table","atom-0030");
+    console.log("PASS offline native controls, absent worker and independent Inspector/investigation Return");
     assert.deepEqual(errors,[]);
   } catch(e) { await capture("failure"); throw e; }
   finally {await browser.close();}
