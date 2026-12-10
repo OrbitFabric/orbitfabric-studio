@@ -76,11 +76,8 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/g1-browser/node_modules/playwright
         run: |
-          VITE_STUDIO_VISUAL_IDENTITY=dark-dimmed node node_modules/vite/bin/vite.js --config tools/test/scenario-browser/vite.config.ts --host 127.0.0.1 --port 1430 --strictPort > /tmp/irg-vite.log 2>&1 &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          for i in {1..100}; do if curl -fsS http://127.0.0.1:1430/ -o /dev/null; then break; fi; sleep .1; done
-          node tools/test/golden-intelligence/v1.cjs
+          bash tools/test/golden-intelligence/review.sh golden .irg-review/golden
+          bash tools/test/golden-intelligence/review.sh default .irg-review/default
 
       - uses: actions/upload-artifact@v4
         if: always() && github.head_ref == 'studio/intelligent-responsive-golden-v1'
@@ -214,8 +211,41 @@ jobs:
       - name: Cargo check
         run: cargo check --locked --manifest-path src-tauri/Cargo.toml
 
+      - name: Checkout Golden native Core
+        if: github.head_ref == 'studio/intelligent-responsive-golden-v1'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ORBITFABRIC_CORE_REPOSITORY }}
+          ref: 5196e128974510b4cbd3bcd89ea971ff2b68301b
+          path: golden-core
+
+      - name: Checkout Golden native Reference Mission
+        if: github.head_ref == 'studio/intelligent-responsive-golden-v1'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ORBITFABRIC_REFERENCE_MISSION_REPOSITORY }}
+          ref: e8f4a392e0bc3075df1ea3b00b842ba6b9e6e5ca
+          path: golden-reference
+
       - name: Tauri production-path debug build
+        env:
+          VITE_STUDIO_VISUAL_IDENTITY: ${{ github.head_ref == 'studio/intelligent-responsive-golden-v1' && 'dark-dimmed' || '' }}
         run: npm run tauri -- build --debug --no-bundle
+
+      - name: Golden compiled WebKitGTK walkthrough
+        if: github.head_ref == 'studio/intelligent-responsive-golden-v1'
+        run: |
+          python -m pip install ./golden-core
+          sudo apt-get install -y webkit2gtk-driver xvfb
+          xvfb-run -a -s '-screen 0 1672x1000x24' dbus-run-session -- python tools/test/golden-intelligence/native-walkthrough.py \
+            src-tauri/target/debug/orbitfabric-studio golden-reference .irg-desktop
+
+      - uses: actions/upload-artifact@v4
+        if: always() && github.head_ref == 'studio/intelligent-responsive-golden-v1'
+        with:
+          name: irg-native-webkitgtk
+          include-hidden-files: true
+          path: .irg-desktop/
 
       - name: Walk the compiled Studio window through native Core and WebKitGTK
         if: github.head_ref == 'studio/intelligent-responsive-g1'

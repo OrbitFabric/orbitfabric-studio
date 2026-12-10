@@ -1,3 +1,4 @@
+import { ScopeReview } from "./ScopeReview";
 import { createPortal } from "react-dom";
 import { useContext } from "react";
 import type { EntityRef } from "../../mission/entityRef";
@@ -45,6 +46,7 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
   const rankingRows = result?.rows ?? reply?.questions ?? [];
   const backend = result?.rows ? "Local MiniLM ONNX" : "BM25";
   const [review, setReview] = useState<{ requestId: string; id: string } | null>(null);
+  const [reviewStatus, setReviewStatus] = useState("");
   const current = review && review.requestId === reply?.ticket.requestId ? review : null;
   const proposals = useMemo(() => explicit ? propose(authority, q) : [], [authority, explicit, q]);
   const preview = current && proposals.find(p => p.id === current.id);
@@ -100,23 +102,23 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
       reason ?? scopeIssue ?? (!reply ? "Reading current context..." : !reply.scopes.length ? "No valid Scope. Check the Anchor, declarations, operands and exact producer bindings." :
       "Review a proposal before applying it.")} Coverage UNKNOWN · assessment UNAVAILABLE.</p>
     {!!reply?.scopes.length && <label>Review Scope proposal <select value={current?.id ?? ""} onChange={event =>
-      setReview({ requestId: reply.ticket.requestId, id: event.target.value })}>
+      (setReviewStatus(""), setReview({ requestId: reply.ticket.requestId, id: event.target.value }))}>
       <option value="">Choose candidate</option>{reply.scopes.map(({ id }, index) => {
         const p = proposals.find(candidate => candidate.id === id)!;
         return <option key={id} value={id}>{index + 1}. {p.scope.map(k => population.get(k)?.declaration.scenario?.name).join(" + ")}
           {p.resultSha256 && " · " + p.resultSha256.slice(0,12)}</option>;
       })}</select></label>}
-    {preview && <div className="scope-preview">
-      <strong>Reviewed Scope · {q.scope.length} currently selected → {preview.scope.length} proposed</strong>
-      {preview.scope.map((key,i) => <p key={key}>{q.question === "compare" ? (i ? "Right · " : "Left · ") : ""}
-        {population.get(key)?.declaration.scenario?.name}<code>{key}</code></p>)}
-      {preview.resultSha256 && <p>Exact Result <code>{preview.resultSha256}</code></p>}
-      {q.question === "association" && <p>Evidence Set <code>{evidence.evidenceSet?.sha256}</code></p>}
-      <button type="button" className="secondary-action" onClick={() => {
+    {review && !current && <p role="status">Scope review invalidated: the context changed. Review a current proposal again.</p>}
+    {reviewStatus && <p role="status">{reviewStatus}</p>}
+    {preview && <ScopeReview session={session} population={population} current={q} proposal={preview} evidence={evidence} authority={authority}
+      onCancel={() => {setReview(null);setReviewStatus("Review cancelled. Scope unchanged.");}}
+      onApply={() => {
         const next = reviewedTransition(session, population, q, evidence, preview.id);
-        if (next && current?.requestId === reply?.ticket.requestId) { apply(next); setReview(null); }
-      }}>Apply reviewed Scope</button>
-    </div>}
+        if (next && current?.requestId === reply?.ticket.requestId && reply && controls.guard.current.accepts(reply.ticket)) {
+          apply(next); setReviewStatus(`Scope applied by you: ${q.scope.length} to ${next.scope.length} selected declarations. Admitted population unchanged.`);
+        } else setReviewStatus("Scope review rejected: the bindings changed. Review a current proposal again.");
+        setReview(null);
+      }}/>}
   </section>, host)}
   </>;
 }

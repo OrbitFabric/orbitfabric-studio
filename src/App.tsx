@@ -144,7 +144,7 @@ function App() {
   const [resultHost, setResultHost] = useState<HTMLDivElement | null>(null);
   const [responseRequest, setResponseRequest] = useState<{target: Inspection; membership: string} | null>(null);
   const [adviceHost, setAdviceHost] = useState<HTMLDivElement | null>(null);
-  const attentionContext = useMemo(() => ({}), [membershipKey, state.view, inspection, state.scenario, state.opening, evidenceModel]);
+  const attentionContext = useMemo(() => ({}), [membershipKey, state.view, inspection ? inspectionIdentity(inspection) : "", state.scenario, state.opening, evidenceModel]);
   const attention = useAttention(attentionContext, intelligence.active && state.view === "scenarios" && !scenarioModel.pending && !scenarioModel.hydrationFailure && !evidenceModel.failures.length && !Object.values(evidenceModel.pending).some(Boolean));
   useEffect(() => {
     if (!responseRequest) return;

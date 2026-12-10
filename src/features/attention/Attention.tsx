@@ -16,8 +16,9 @@ export function useAttention(context: object, enabled: boolean) {
     const timer = setTimeout(() => setMoving(false), 2200);
     return () => clearTimeout(timer);
   }, [response, moving]);
+  const cancel = useCallback(() => { setResponse(null); setMoving(false); }, []);
   const current = enabled && response?.revision === ticket.revision ? response : null;
-  return useMemo(() => ({ response: current, moving: !!current && moving, present }), [current, moving, present]);
+  return useMemo(() => ({ response: current, moving: !!current && moving, present, cancel }), [current, moving, present, cancel]);
 }
 export type AttentionControls = ReturnType<typeof useAttention>;
 export const AttentionContext = createContext<AttentionControls | null>(null);

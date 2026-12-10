@@ -20,6 +20,10 @@ test("presentation rejects stale context, cancellation and ABA even with the sam
   gate.enter(b,true); const now=gate.enter(a,true);
   assert.equal(gate.present(old,event),null);
   assert.equal(gate.present(now,event).serial,1);
+  const outcome = {...event, kind:"inspection"};
+  assert.ok(gate.present(now,outcome));
+  gate.enter(b,true);
+  assert.ok(gate.present(gate.enter(a,true),outcome));
   gate.enter(a,false);
   assert.equal(gate.present(now,{...event,meaning:"projection"}),null);
 });

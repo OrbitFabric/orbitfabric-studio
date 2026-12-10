@@ -2,7 +2,8 @@ import { createPortal } from "react-dom";
 import { ParticipationResult } from "./ParticipationResult";
 import { QuestionAdvice } from "../intelligence/QuestionAdvice";
 import type { SignalControls } from "../intelligence/useSignals";
-import { useMemo, useState } from "react";
+import { AttentionContext } from "../attention/Attention";
+import { useContext, useLayoutEffect, useMemo, useState } from "react";
 import type { MissionSession } from "../../mission/MissionSession";
 import { entityKey, type EntityRef } from "../../mission/entityRef";
 import type { ScenarioSlotState } from "../../convergence/scenarioSlot";
@@ -71,6 +72,8 @@ export function InvestigationPanel({
   const [navigationCheckpoint, setNavigationCheckpoint] =
     useState<Investigation | null>(null);
   const q = state.current;
+  const attention = useContext(AttentionContext);
+  useLayoutEffect(() => { attention?.cancel(); }, [q, population, navigation, attention?.cancel]);
   const [explicit, setExplicit] = useState<EngineeringQuestion | null>(null);
   function choose(question: EngineeringQuestion) {
     setExplicit(question);

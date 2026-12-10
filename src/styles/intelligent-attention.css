@@ -57,3 +57,32 @@ body[data-studio-capture="active"] [data-attention-moving="true"] { animation: n
 /* The bar can wrap at compact widths. Keep its controls outside the disclosure. */
 .studio-capture-surface .investigation-panel { position: relative; }
 .studio-capture-surface .investigation-content:not([hidden]) { top: calc(100% + 6px); }
+.scope-review-dialog {
+  width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto;
+  margin: auto; padding: 22px; color: var(--text-primary); background: var(--bg-surface);
+  border: 1px solid var(--intelligent-accent); border-radius: var(--radius-md);
+  box-shadow: 0 16px 70px #0008;
+}
+.scope-review-dialog::backdrop { background: #070d18b3; }
+.scope-review-dialog header { display: flex; justify-content: space-between; gap: 16px; }
+.scope-review-dialog h2 { font-size: 21px; margin: 6px 0 12px; }
+.scope-review-dialog h3 { font-size: 13px; margin: 0 0 8px; }
+.scope-review-dialog p, .scope-review-dialog li, .scope-review-dialog dl { font-size: 12px; line-height: 1.5; }
+.scope-review-summary { color: var(--intelligent-accent); }
+.scope-review-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.scope-review-columns section, .scope-rationale { padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg-raised); }
+.scope-review-columns .scope-proposed { border-color: var(--intelligent-accent); background: var(--intelligent-wash); }
+.scope-review-dialog ul { padding-left: 18px; }
+.scope-review-columns li { margin: 10px 0; }
+.scope-review-dialog small { display: block; color: var(--text-secondary); font-family: var(--font-mono); }
+.scope-rationale { margin: 12px 0; }
+.scope-source-details { padding: 12px; border: 1px solid var(--line-subtle); border-radius: var(--radius-sm); }
+.scope-source-details section { padding-top: 12px; }
+.scope-review-dialog code { display: block; overflow-wrap: anywhere; font-size: 11px; }
+.scope-review-dialog footer { border-top: 1px solid var(--line-strong); margin-top: 16px; padding-top: 10px; }
+.scope-review-dialog footer > div { display: flex; justify-content: flex-end; gap: 10px; }
+.scope-review-dialog footer p { color: var(--text-secondary); }
+.scope-review-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 700px) { .scope-review-columns { grid-template-columns: 1fr; } .scope-review-dialog { padding: 14px; } }
+body[data-studio-capture="active"] .scenario-primary { display: block; overflow: visible !important; }
+body[data-studio-capture="active"] .scenario-primary > .scenario-layout { overflow: visible; }

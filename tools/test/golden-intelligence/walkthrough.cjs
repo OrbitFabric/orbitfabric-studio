@@ -4,9 +4,10 @@ const fs=require('node:fs');
 (async()=>{
  const output=process.env.IRG_OUTPUT||'.irg-review'; fs.mkdirSync(output,{recursive:true});
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
- const page=await browser.newPage({viewport:{width:1440,height:940}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1440,height:940}});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const btn=name=>page.getByRole('button',{name,exact:true});
  try {
+ await page.addInitScript(()=>{const W=Worker;window.Worker=class extends W {postMessage(data,...rest){window.irgRequest=data;this.addEventListener('message',e=>window.irgReply=e.data,{once:true});super.postMessage(data,...rest);}}});
  await page.goto('http://127.0.0.1:1430/tools/test/scenario-browser/index.html?evidence=r1');
  await btn('Open Mission').click();await page.locator('.participant-card').first().waitFor();
  await page.locator('.workspace-nav').getByRole('button',{name:'Scenarios',exact:true}).click();
@@ -59,10 +60,51 @@ const fs=require('node:fs');
  assert.equal(await page.getByLabel('Anchor',{exact:true}).locator('option:checked').innerText(),'commands:payload.stop_acquisition');
  assert.ok((await page.locator('.investigation-bar').innerText()).includes('1 selected declarations'));
  console.log('PASS coordinated native result / atom-0004 / Inspector, bounded stagger, preserved camera, Scope and Anchor, exact Return and reduced motion');
+ await btn('Close investigation').click();
+ const chooseSource=async file=>{
+   if(!await page.locator('.scenario-sources').evaluate(e=>e.open)) await page.locator('.scenario-sources > summary').click();
+   await page.locator('.source-candidate').filter({hasText:file}).click();
+   await page.waitForFunction(f=>document.querySelector('.scenario-source-identity')?.textContent.includes(f),file);
+ };
+ await chooseSource('delayed_sband_downlink_backlog_pending.yaml');
+ await btn('Engineering questions').click();await btn('Include loaded declaration').click();await btn('Close investigation').click();
+ await chooseSource('payload_stop_acquisition_verification.yaml');
+ await btn('Engineering questions').click();
+ const review=page.getByLabel('Review Scope proposal');
+ const reviewR1=async()=>{
+   await review.selectOption(await review.locator('option').filter({hasText:'Payload stop acquisition verification'}).filter({hasNotText:' + '}).first().getAttribute('value'));
+   await page.locator('.scope-review-dialog[open]').waitFor();
+ };
+ await reviewR1();
+ assert.ok((await page.locator('.scope-review-summary').innerText()).includes('2 currently selected → 1 proposed'));
+ assert.ok((await page.locator('.scope-rationale').innerText()).includes('atom-0004'));
+ assert.ok((await page.locator('.scope-rationale').innerText()).includes('2 admitted declarations'));
+ await page.screenshot({path:output+'/v3-g04-review.png'});
+ await btn('Cancel').click();
+ assert.equal(await page.locator('.scope-option input:checked').count(),2);
+ await reviewR1();
+ // Adversarial context replacement through the actual native control handler.
+ await page.evaluate(()=>{const s=document.querySelector('select[aria-label="Representation"]');s.value='actions';s.dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.locator('.scope-review-dialog').waitFor({state:'detached'});
+ assert.equal(await page.locator('.scope-option input:checked').count(),2);
+ assert.ok((await page.locator('.question-advice').innerText()).includes('review invalidated'));
+ await reviewR1();
+ await page.getByText('Source details and available bindings',{exact:true}).click();
+ assert.ok((await page.locator('.scope-source-details').innerText()).includes('b19ff6e1cf3c45cdb81e239d30aad97e8b6f037703c06f27102b762e69a1146a'));
+ await btn('Apply reviewed Scope').click();
+ assert.equal(await page.locator('.scope-option input:checked').count(),1);
+ assert.equal(await page.locator('.scope-option').count(),2);
+ assert.ok((await page.locator('.investigation-result-dock').innerText()).includes('1 selected / 2 admitted'));
+ await page.getByLabel('Question',{exact:true}).selectOption('execution');
+ assert.ok((await page.locator('.answer-boundary').innerText()).includes('UNSUPPORTED'));
+ assert.equal(await review.count(),0);
+ await btn('Return to previous investigation').click();
+ assert.equal(await page.getByLabel('Question',{exact:true}).inputValue(),'participation');
+ console.log('PASS two-to-one review, exact native match and source, Cancel, stale rejection, explicit Apply, population unchanged, unsupported refusal, investigation Return');
  await page.getByRole('checkbox',{name:'Investigation assistance',exact:true}).uncheck();
  assert.equal(await page.locator('.intelligent-context').count(),0);
  assert.equal(await page.getByLabel('Question',{exact:true}).locator('option').count(),5);
  assert.deepEqual(errors,[]);
- } catch(e) {await page.screenshot({path:output+'/v1-failure.png'});console.log((await page.locator('body').innerText()).slice(-9000));throw e;}
+ } catch(e) {console.log({errors});await page.screenshot({path:output+'/v1-failure.png'});console.log(await page.locator('.question-advice').textContent().catch(()=>''));console.log(await page.evaluate(()=>({request:window.irgRequest,reply:window.irgReply})));console.log((await page.locator('body').innerText()).slice(-9000));throw e;}
  finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

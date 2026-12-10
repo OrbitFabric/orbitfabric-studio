@@ -14,7 +14,7 @@ export class AttentionGate {
   private last = "";
   enter(context: object, enabled: boolean): AttentionTicket {
     if (context !== this.context || enabled !== this.enabled) {
-      this.context = context; this.enabled = enabled; this.revision++;
+      this.context = context; this.enabled = enabled; this.revision++; this.last = "";
     }
     return { context, revision: this.revision };
   }
