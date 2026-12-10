@@ -151,7 +151,7 @@ async function main() {
     await review.selectOption({index:1});
     await waitText(".scope-preview","delayed_sband_downlink_backlog_pending");
     await btn("Apply reviewed Scope").click();
-    await waitText(".investigation-table","atom-0030");
+    await waitText(".investigation-result-dock","atom-0030");
     await page.setViewportSize({width:640,height:800});
     await page.getByText("Intelligence Monitor",{exact:true}).focus();
     await page.keyboard.press("Enter");
@@ -169,7 +169,7 @@ async function main() {
     await assistance.check();
     await waitText(".question-advice","Local worker unavailable");
     await question.selectOption("participation");
-    await waitText(".investigation-table","atom-0030");
+    await waitText(".investigation-result-dock","atom-0030");
     console.log("PASS offline native controls, absent worker and independent Inspector/investigation Return");
     assert.deepEqual(errors,[]);
   } catch(e) { await capture("failure"); throw e; }

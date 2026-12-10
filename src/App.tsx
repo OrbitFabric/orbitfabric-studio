@@ -141,9 +141,21 @@ function App() {
   const scenarioHydrator = useMemo(() => new ScenarioHydrator(new TauriCoreGateway()), []);
   const scenarioModel = useMemo(() => buildScenarioUnderstanding(state.scenario), [state.scenario]);
   const evidenceModel = useMemo(() => buildEvidenceUnderstanding(state.scenario, state.integration, state.evidence), [state.scenario, state.integration, state.evidence]);
+  const [resultHost, setResultHost] = useState<HTMLDivElement | null>(null);
+  const [responseRequest, setResponseRequest] = useState<{target: Inspection; membership: string} | null>(null);
   const [adviceHost, setAdviceHost] = useState<HTMLDivElement | null>(null);
-  const attentionContext = useMemo(() => ({}), [membershipKey, state.view, inspection, state.scenario, state.opening]);
-  const attention = useAttention(attentionContext, intelligence.active && state.view === "scenarios" && !scenarioModel.pending && !scenarioModel.hydrationFailure);
+  const attentionContext = useMemo(() => ({}), [membershipKey, state.view, inspection, state.scenario, state.opening, evidenceModel]);
+  const attention = useAttention(attentionContext, intelligence.active && state.view === "scenarios" && !scenarioModel.pending && !scenarioModel.hydrationFailure && !evidenceModel.failures.length && !Object.values(evidenceModel.pending).some(Boolean));
+  useEffect(() => {
+    if (!responseRequest) return;
+    if (responseRequest.membership === membershipKey && inspection &&
+      inspectionIdentity(inspection) === inspectionIdentity(responseRequest.target)) {
+      attention.present({kind:"inspection",identity:inspectionIdentity(inspection),meaning:"Inspect declared participation",origin:"user",trigger:"explicit-inspect"});
+      // Reveal the Inspector's outer container only. Graph camera and native selection are not involved.
+      document.querySelector<HTMLElement>(".experience-inspector")?.scrollIntoView({block:"nearest",behavior:"instant"});
+    }
+    setResponseRequest(null);
+  }, [responseRequest, membershipKey, inspection, attention.present]);
   const lastSignal = intelligence.events[intelligence.events.length - 1];
   const focusIdentity = intelligence.active && inspection && !evidenceModel.failures.length &&
     !Object.values(evidenceModel.pending).some(Boolean) && lastSignal?.identity === inspectionIdentity(inspection)
@@ -698,7 +710,10 @@ function App() {
       <section className="studio-main-surface">
         <div className="studio-capture-surface">
       <InvestigationPanel key={`${session.sessionId}:${session.generation}`} session={session} slot={state.scenario} evidence={evidenceModel}
-        scenarioSlice={state.view === "scenarios"} contextualHost={adviceHost} advisoryEvidence={advisoryEvidence} intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
+        scenarioSlice={state.view === "scenarios"} contextualHost={adviceHost} resultHost={resultHost} advisoryEvidence={advisoryEvidence} intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={target => {
+          inspectUser(target);
+          if (state.view === "scenarios") setResponseRequest({target,membership:membershipKey});
+        }}
         onScenarios={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("scenarios");}}
         onEvidence={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("evidence");}}
         canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){intelligence.reset();dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}
@@ -707,7 +722,8 @@ function App() {
         <div
           className={`workspace-layout${inspection ? " has-experience-inspector" : ""}`}
         >
-          <div className="workspace-primary" ref={workspacePrimaryRef}>
+          <div className={`workspace-primary${state.view === "scenarios" ? " scenario-primary" : ""}`} ref={workspacePrimaryRef}>
+            <div className="investigation-result-slot" ref={setResultHost}/>
             {state.view === "evidence" ? (
               <><div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button><button className="secondary-action" onClick={()=>changeWorkspaceView("integrations")}>Installed, desired and registered resources</button></div>
               <SourceBrowser kind="result" onLoad={chooseReplayResult} disabled={isOpeningReplacement||!!evidenceBusy}/>

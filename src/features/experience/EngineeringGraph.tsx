@@ -1,3 +1,4 @@
+import { useAttentionMark } from "../attention/Attention";
 import { RepresentationFocus } from "../intelligence/representationFocus";
 import type { CSSProperties } from "react";
 import { EntityGlyph, entityDecoration } from "../presentation/EntityGlyph";
@@ -18,7 +19,9 @@ import { geometryEdgeTypes } from './GeometryEdge';
 type CardData = { inspectionId?:string; declaredType?:unknown; title:string; family:DisplayFamily|null; kind:string; exact:string; object:{label:string;objectId:string}; anchor?:boolean; vertical?:boolean; atomRole?:string; references?:string[]; fields?:{name:string;value:string}[] };
 function EngineeringNode({data,selected}:NodeProps<Node<CardData>>) {
   const focus = useContext(RepresentationFocus);
-  return <article data-advisory-focus={focus && focus === data.inspectionId ? "true" : undefined} className={`engineering-node${selected?' is-selected':''}${data.anchor?' is-context-anchor':''}${data.vertical?' is-declaration':''}`} data-family={data.family ?? undefined} data-atom-role={data.atomRole} style={{'--entity-accent':entityDecoration(data.declaredType).color} as CSSProperties}>
+  const attentionMark = useAttentionMark(data.inspectionId, "graph");
+  return <article {...attentionMark} data-advisory-focus={focus && focus === data.inspectionId ? "true" : undefined} className={`engineering-node${selected?' is-selected':''}${data.anchor?' is-context-anchor':''}${data.vertical?' is-declaration':''}`} data-family={data.family ?? undefined} data-atom-role={data.atomRole} style={{'--entity-accent':entityDecoration(data.declaredType).color} as CSSProperties}>
+    {attentionMark["data-attention"] && <span className="node-response-label">✓ Inspected result</span>}
     <Handle type="target" position={data.vertical?Position.Top:Position.Left} isConnectable={false}/>
     <small><FamilyLabel family={data.family}>{data.kind}</FamilyLabel></small>
     {!data.vertical && <EntityGlyph declaredType={data.declaredType}/>}<strong>{data.title}</strong><code className="node-exact-id">{data.exact}</code>

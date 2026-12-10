@@ -25,3 +25,35 @@
   [data-attention-moving="true"] { animation: none; }
 }
 body[data-studio-capture="active"] [data-attention-moving="true"] { animation: none; }
+/* Ordinary Scenario selection is blue, independently of the advisory signature. */
+:root .scenario-layout .engineering-node.is-selected,
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-node.is-selected {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+.investigation-result-slot:empty { display: none; }
+.investigation-result-dock { margin: 12px 20px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--bg-surface); }
+.investigation-result-dock header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.investigation-result-dock header strong, .investigation-result-dock .eyebrow { display: block; margin: 0; }
+.investigation-result-dock p, .investigation-result-dock small { font-size: 11px; color: var(--text-secondary); margin: 6px 0; overflow-wrap: anywhere; }
+.participation-results { max-height: 180px; overflow: auto; }
+.participation-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px; border: 1px solid var(--line-subtle); border-radius: var(--radius-sm); }
+.participation-result > div { min-width: 0; }
+.participation-result strong, .participation-result span { display: block; font-size: 12px; }
+.participation-result details { font-size: 11px; color: var(--text-secondary); }
+.participation-result code { display: block; overflow-wrap: anywhere; }
+.participation-result button { flex-shrink: 0; }
+[data-attention="inspection"] { border-color: var(--intelligent-accent); }
+.node-response-label { position: absolute; top: -19px; left: 0; font-size: 10px; white-space: nowrap; color: var(--intelligent-accent); background: var(--bg-surface); padding: 2px 6px; border-radius: 3px; }
+@media (max-width: 700px) {
+  .investigation-result-dock { margin: 8px; }
+  .participation-results { max-height: 160px; }
+  .investigation-result-dock header { flex-wrap: wrap; }
+}
+
+.scenario-primary { display: flex; flex-direction: column; overflow: hidden !important; }
+.scenario-primary > .scenario-layout { flex: 1; min-height: 0; overflow: auto; }
+.scenario-primary > .investigation-result-slot { order: 2; flex-shrink: 0; }
+/* The bar can wrap at compact widths. Keep its controls outside the disclosure. */
+.studio-capture-surface .investigation-panel { position: relative; }
+.studio-capture-surface .investigation-content:not([hidden]) { top: calc(100% + 6px); }

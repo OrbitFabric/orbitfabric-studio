@@ -1,3 +1,4 @@
+import { useAttentionMark } from "../attention/Attention";
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 // S1 materialization adapted from Lab Presentation.jsx. The caller owns exact identity.
@@ -18,6 +19,7 @@ export function InspectorFrame({
   onReturn?: () => void;
   onClear: () => void;
 }) {
+  const attentionMark = useAttentionMark(identity, "inspector");
   const [expanded, setExpanded] = useState(false);
   const [width, setWidth] = useState(400);
   const [compact, setCompact] = useState(() => window.innerWidth <= 700);
@@ -76,7 +78,7 @@ export function InspectorFrame({
     );
   };
   return (
-    <aside
+    <aside {...attentionMark}
       className={`experience-inspector ${modal ? "is-expanded" : ""} ${compact && !reading ? "is-compact" : ""}`}
       style={{ width: modal || compact ? undefined : width }}
       ref={panel}
@@ -107,6 +109,7 @@ export function InspectorFrame({
     >
       <header>
         <p className="eyebrow">INSPECT · EXACT SUBJECT</p>
+        {attentionMark["data-attention"] && <p className="intelligent-signature">✓ Result inspected by you</p>}
         <h2><FamilyLabel family={family ?? null}>{title}</FamilyLabel></h2>
         {notice && <p role="status" className="inspector-orientation">{notice}</p>}
         <div className="experience-tools">

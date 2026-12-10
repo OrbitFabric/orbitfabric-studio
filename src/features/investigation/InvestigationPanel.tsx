@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { ParticipationResult } from "./ParticipationResult";
 import { QuestionAdvice } from "../intelligence/QuestionAdvice";
 import type { SignalControls } from "../intelligence/useSignals";
 import { useMemo, useState } from "react";
@@ -31,7 +33,7 @@ export function InvestigationPanel({
   evidence,
   selection,
   inspection,
-  intelligence, navigation, advisoryEvidence, scenarioSlice, contextualHost,
+  intelligence, navigation, advisoryEvidence, scenarioSlice, contextualHost, resultHost,
   onInspect,
   onScenarios,
   onEvidence,
@@ -46,6 +48,7 @@ export function InvestigationPanel({
   inspection: Inspection | null;
   scenarioSlice: boolean;
   contextualHost: HTMLElement | null;
+  resultHost: HTMLElement | null;
   intelligence: SignalControls;
   navigation: unknown;
   advisoryEvidence: EvidenceUnderstandingModel;
@@ -104,6 +107,10 @@ export function InvestigationPanel({
     right
       ? compareDeclarations(left, right)
       : null;
+  const inspectResult = (target: Inspection) => {
+    onInspect(target);
+    if (scenarioSlice) setOpen(false);
+  };
   const rows =
     q.representation === "actions"
       ? answer.participation.filter((p) => p.atom.role === "action")
@@ -149,6 +156,15 @@ export function InvestigationPanel({
       {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={advisoryEvidence}
         controls={intelligence} explicit={explicit} labels={questions} choose={id => { choose(id); setOpen(true); }} apply={update} navigation={navigation}
         host={adviceHost} contextualHost={scenarioSlice ? contextualHost : null} subject={subject} onCatalogue={() => setOpen(true)}/>}
+      {scenarioSlice && resultHost && q.question === "participation" && answer.disposition === "AVAILABLE" && createPortal(
+        <section className="investigation-result-dock" aria-label="Investigation result">
+          <header><div><span className="eyebrow">Investigation result</span><strong>{rows.length} matching references · DECLARED</strong></div>
+            <button className="secondary-action" onClick={() => setOpen(!open)}>{open ? "Hide investigation controls" : "Review investigation"}</button></header>
+          <p>Anchor <strong>{q.anchor?.domain}:{q.anchor?.id}</strong> · {q.scope.length} selected / {population.size} admitted declarations</p>
+          <div className="participation-results">{rows.map((row,i) => <ParticipationResult key={`${row.sourceKey}:${row.atom.id}:${i}`} row={row} onInspect={inspectResult} disabled={disabled}/>)}</div>
+          {!rows.length && <p>No matching references in this representation. This is not proof of mission-wide absence.</p>}
+          <small>Core declarations · coverage UNKNOWN · assessment UNAVAILABLE</small>
+        </section>, resultHost)}
       {canReturn && navigationCheckpoint && (
         <button
           className="secondary-action"
@@ -321,6 +337,10 @@ export function InvestigationPanel({
               ))}
             </div>
           )}
+          {scenarioSlice && q.question === "participation" && <label>Representation <select aria-label="Representation" value={q.representation}
+            onChange={e => update({representation:e.target.value as "all" | "actions"})}>
+            <option value="all">All declared roles</option><option value="actions">Actions only</option>
+          </select></label>}
           <div className="answer-boundary" role="status">
             <strong>
               {answer.disposition} · coverage {answer.coverage}
@@ -334,7 +354,7 @@ export function InvestigationPanel({
             </p>
           </div>
           {answer.disposition === "AVAILABLE" &&
-            q.question === "participation" && (
+            q.question === "participation" && !scenarioSlice && (
               <>
                 <div className="experience-tools">
                   <label>
@@ -395,7 +415,7 @@ export function InvestigationPanel({
                           <button
                             className="secondary-action"
                             onClick={() =>
-                              onInspect({
+                              inspectResult({
                                 kind: "atom",
                                 scenario: r.model,
                                 atom: r.atom,
