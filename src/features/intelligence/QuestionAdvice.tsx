@@ -1,3 +1,8 @@
+import { createPortal } from "react-dom";
+import { useContext } from "react";
+import type { EntityRef } from "../../mission/entityRef";
+import { inspectionIdentity } from "../experience/inspection";
+import { AttentionContext, useAttentionMark } from "../attention/Attention";
 import { rankLocal, type NeuralResult } from "./neuralGateway";
 import { intents } from "./ranking";
 import { useEffect, useMemo, useState } from "react";
@@ -10,11 +15,11 @@ import { propose } from "./planner";
 import { useRanking } from "./useRanking";
 import type { SignalControls } from "./useSignals";
 
-export function QuestionAdvice({ session, population, q, evidence, controls, explicit, labels, choose, apply, navigation }: {
+export function QuestionAdvice({ session, population, q, evidence, controls, explicit, labels, choose, apply, navigation, host, contextualHost, subject, onCatalogue }: {
   session: MissionSession; population: Population; q: Investigation; evidence: EvidenceUnderstandingModel;
   controls: SignalControls; explicit: EngineeringQuestion | null;
   labels: Record<EngineeringQuestion, string>; choose: (id: EngineeringQuestion) => void; apply: (q: Investigation) => void;
-  navigation: unknown;
+  navigation: unknown; host: HTMLElement | null; contextualHost: HTMLElement | null; subject: EntityRef | null; onCatalogue: () => void;
 }) {
   const authority = useMemo(() => readAuthority(session, population, q, evidence), [session, population, q, evidence]);
   const [localModel, setLocalModel] = useState(false);
@@ -48,7 +53,24 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
     (q.question === "association" ? authority.evidenceIssue : undefined);
   const ordered = result?.rows ? !!reply?.intent && rankingRows[0]?.score > rankingRows[1]?.score : reply?.diagnostic === "ordered";
   const questionIds = ordered ? rankingRows.map(r => r.id as EngineeringQuestion) : candidates;
-  return <section className="question-advice" aria-label="Investigation assistance">
+  const attention = useContext(AttentionContext);
+  const subjectIdentity = subject ? inspectionIdentity({kind:"entity", entity:subject}) : "";
+  const lastEvent = controls.events[controls.events.length - 1];
+  const suggested = contextualHost && subject && !reason && ordered && lastEvent?.identity === subjectIdentity ? questionIds[0] : null;
+  const meaningful = suggested ? `${subjectIdentity}:${suggested}` : "";
+  useEffect(() => {
+    if (meaningful && lastEvent) attention?.present({kind:"suggestion", identity:subjectIdentity, meaning:meaningful, origin:"user", trigger:String(lastEvent.sequence)});
+  }, [meaningful, lastEvent, attention?.present]);
+  const mark = useAttentionMark(subjectIdentity, "suggestion");
+  return <>
+    {contextualHost && suggested && createPortal(<div className="intelligent-context" {...mark}>
+      <span className="intelligent-signature">✦ Suggested question</span>
+      <p>{subject!.domain}:{subject!.id}</p>
+      <button className="secondary-action" onClick={() => choose(suggested)}>{labels[suggested]}</button>
+      <small>Local relevance, not readiness. Choosing a question retains Anchor and Scope.</small>
+      <button className="secondary-action" onClick={onCatalogue}>All engineering questions</button>
+    </div>, contextualHost)}
+    {host && createPortal(<section className="question-advice" aria-label="Investigation assistance">
     <strong>Question suggestions</strong>
     <p>{reason ?? (ordered ? "Ordered by local relevance" : "No distinct suggestion")}</p>
     <div className="advice-questions">{[...questionIds,"execution" as const].map(id =>
@@ -95,5 +117,6 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
         if (next && current?.requestId === reply?.ticket.requestId) { apply(next); setReview(null); }
       }}>Apply reviewed Scope</button>
     </div>}
-  </section>;
+  </section>, host)}
+  </>;
 }

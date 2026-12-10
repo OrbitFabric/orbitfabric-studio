@@ -1,0 +1,34 @@
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AttentionGate, type AttentionEvent, type AttentionResponse } from "./attention";
+
+export function useAttention(context: object, enabled: boolean) {
+  const gate = useRef(new AttentionGate());
+  const [response, setResponse] = useState<AttentionResponse | null>(null);
+  const [moving, setMoving] = useState(false);
+  const ticket = useMemo(() => gate.current.enter(context, enabled), [context, enabled]);
+  useLayoutEffect(() => { setResponse(null); setMoving(false); }, [ticket]);
+  const present = useCallback((event: AttentionEvent) => {
+    const next = gate.current.present(ticket, event);
+    if (next) { setResponse(next); setMoving(true); }
+  }, [ticket]);
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setTimeout(() => setMoving(false), 2200);
+    return () => clearTimeout(timer);
+  }, [response, moving]);
+  const current = enabled && response?.revision === ticket.revision ? response : null;
+  return useMemo(() => ({ response: current, moving: !!current && moving, present }), [current, moving, present]);
+}
+export type AttentionControls = ReturnType<typeof useAttention>;
+export const AttentionContext = createContext<AttentionControls | null>(null);
+export function useAttentionMark(identity: string | undefined, surface: "result" | "graph" | "inspector" | "suggestion") {
+  const attention = useContext(AttentionContext);
+  const response = attention?.response;
+  const matches = !!identity && identity === response?.identity &&
+    (surface === "suggestion" ? response.kind === "suggestion" : response.kind === "inspection");
+  return {
+    "data-attention": matches ? response.kind : undefined,
+    "data-attention-moving": matches && attention?.moving ? "true" : undefined,
+    "data-attention-surface": surface,
+  };
+}

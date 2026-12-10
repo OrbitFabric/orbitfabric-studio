@@ -61,7 +61,7 @@ async function main() {
     await btn("Choose Scenario").click();
     await page.locator(".scenario-hero").waitFor();
     await page.getByLabel("Inspect atom",{exact:true}).selectOption("atom-0004");
-    await page.locator('.engineering-node[data-advisory-focus="true"]').waitFor();
+    await page.locator('.engineering-node.is-selected').waitFor();
     const nodes = await page.locator(".scenario-engineering-canvas").first().locator(".react-flow__nodes > .react-flow__node").count();
     assert.equal(nodes,8);
     await btn("Capture full current Studio surface as PNG").click();

@@ -31,7 +31,7 @@ export function InvestigationPanel({
   evidence,
   selection,
   inspection,
-  intelligence, navigation, advisoryEvidence,
+  intelligence, navigation, advisoryEvidence, scenarioSlice, contextualHost,
   onInspect,
   onScenarios,
   onEvidence,
@@ -44,6 +44,8 @@ export function InvestigationPanel({
   evidence: EvidenceUnderstandingModel;
   selection: EntityRef | null;
   inspection: Inspection | null;
+  scenarioSlice: boolean;
+  contextualHost: HTMLElement | null;
   intelligence: SignalControls;
   navigation: unknown;
   advisoryEvidence: EvidenceUnderstandingModel;
@@ -54,6 +56,7 @@ export function InvestigationPanel({
   canReturn: boolean;
   disabled: boolean;
 }) {
+  const [adviceHost, setAdviceHost] = useState<HTMLDivElement | null>(null);
   const subject = investigationSubject(inspection, selection);
   const [open, setOpen] = useState(false);
   const [population, setPopulation] = useState<Population>(new Map());
@@ -107,7 +110,7 @@ export function InvestigationPanel({
       : answer.participation;
   return (
     <section
-      className={`investigation-panel${open ? " is-open" : ""}`}
+      className={`investigation-panel${open ? " is-open" : ""}${scenarioSlice ? " is-scenario-slice" : ""}`}
       aria-label="Engineering investigation"
     >
       <div className="investigation-bar">
@@ -135,12 +138,17 @@ export function InvestigationPanel({
         >
           {inspection ? "Investigate inspected subject" : "Investigate native selected subject"}
         </button>
+        <label className="intelligence-toggle"><input type="checkbox" checked={intelligence.enabled} disabled={disabled}
+          onChange={e => intelligence.setEnabled(e.target.checked)}/> Investigation assistance</label>
         <small className="investigation-subject" aria-label="Investigation subject proposal">
           {subject ? `Proposed subject: ${subject.domain}:${subject.id}` : "Inspect an entity to propose an investigation subject"}
           {inspection && selection && ` · Native selection: ${selection.domain}:${selection.id}`}
           <span>Only this explicit action changes Anchor. Scope is retained.</span>
         </small>
       </div>
+      {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={advisoryEvidence}
+        controls={intelligence} explicit={explicit} labels={questions} choose={id => { choose(id); setOpen(true); }} apply={update} navigation={navigation}
+        host={adviceHost} contextualHost={scenarioSlice ? contextualHost : null} subject={subject} onCatalogue={() => setOpen(true)}/>}
       {canReturn && navigationCheckpoint && (
         <button
           className="secondary-action"
@@ -209,10 +217,8 @@ export function InvestigationPanel({
               Return to previous investigation
             </button>
           </div>
-          <label><input type="checkbox" checked={intelligence.enabled}
-            onChange={e => intelligence.setEnabled(e.target.checked)}/> Investigation assistance</label>
-          {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={advisoryEvidence}
-            controls={intelligence} explicit={explicit} labels={questions} choose={choose} apply={update} navigation={navigation}/>}
+
+          <div ref={setAdviceHost}/>
           <div className="investigation-scope">
             <h3>Scope · explicitly selected declarations</h3>
             <p>

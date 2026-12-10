@@ -1,3 +1,4 @@
+import { AttentionContext, useAttention } from "./features/attention/Attention";
 import { RepresentationFocus } from "./features/intelligence/representationFocus";
 import { useSignals } from "./features/intelligence/useSignals";
 import { ToolGlyph } from "./features/presentation/ToolGlyph";
@@ -140,6 +141,9 @@ function App() {
   const scenarioHydrator = useMemo(() => new ScenarioHydrator(new TauriCoreGateway()), []);
   const scenarioModel = useMemo(() => buildScenarioUnderstanding(state.scenario), [state.scenario]);
   const evidenceModel = useMemo(() => buildEvidenceUnderstanding(state.scenario, state.integration, state.evidence), [state.scenario, state.integration, state.evidence]);
+  const [adviceHost, setAdviceHost] = useState<HTMLDivElement | null>(null);
+  const attentionContext = useMemo(() => ({}), [membershipKey, state.view, inspection, state.scenario, state.opening]);
+  const attention = useAttention(attentionContext, intelligence.active && state.view === "scenarios" && !scenarioModel.pending && !scenarioModel.hydrationFailure);
   const lastSignal = intelligence.events[intelligence.events.length - 1];
   const focusIdentity = intelligence.active && inspection && !evidenceModel.failures.length &&
     !Object.values(evidenceModel.pending).some(Boolean) && lastSignal?.identity === inspectionIdentity(inspection)
@@ -559,7 +563,7 @@ function App() {
 
 
   return (
-    <RepresentationFocus.Provider value={focusIdentity}><PresentationMemory.Provider value={presentationMemory}><SourceInventoryProvider key={membershipKey} session={session}><main className="studio-shell">
+    <AttentionContext.Provider value={attention}><RepresentationFocus.Provider value={state.view === "scenarios" ? null : focusIdentity}><PresentationMemory.Provider value={presentationMemory}><SourceInventoryProvider key={membershipKey} session={session}><main className="studio-shell">
       <header className="studio-topbar">
         <div className="mission-title-block">
           <span className="studio-wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(-40 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(40 16 16)"/><circle cx="16" cy="16" r="3"/></svg>OrbitFabric Studio</span>
@@ -694,7 +698,7 @@ function App() {
       <section className="studio-main-surface">
         <div className="studio-capture-surface">
       <InvestigationPanel key={`${session.sessionId}:${session.generation}`} session={session} slot={state.scenario} evidence={evidenceModel}
-        advisoryEvidence={advisoryEvidence} intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
+        scenarioSlice={state.view === "scenarios"} contextualHost={adviceHost} advisoryEvidence={advisoryEvidence} intelligence={intelligence} navigation={adviceNavigation} selection={selectedEntity} inspection={inspection} onInspect={inspectUser}
         onScenarios={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("scenarios");}}
         onEvidence={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("evidence");}}
         canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){intelligence.reset();dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}
@@ -810,6 +814,7 @@ function App() {
                 });
               }
             } : undefined}>
+            <div className="intelligence-context-slot" ref={setAdviceHost}/>
             <p className="experience-boundary">Inspection does not change the investigation anchor or Scope. Source generation {session.generation}.</p>
             {inspection.kind === "atom" && inspection.scenario.sourceSha256 !== scenarioModel.sourceSha256 && <p role="status">Retained exact declaration · not represented in the current Scenario view.</p>}
             {inspection.kind === "entity" ? <EntityXRay
@@ -852,7 +857,7 @@ function App() {
           }}
         />
       ) : null}
-    </main></SourceInventoryProvider></PresentationMemory.Provider></RepresentationFocus.Provider>
+    </main></SourceInventoryProvider></PresentationMemory.Provider></RepresentationFocus.Provider></AttentionContext.Provider>
   );
 }
 
