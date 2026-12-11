@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -17,6 +18,12 @@ parser.add_argument("output", type=Path)
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 endpoint = "http://127.0.0.1:4448"
+metadata = {"studioCommit": subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip(),
+            "studioTree": subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"]).decode().strip(),
+            "referenceCommit": subprocess.check_output(["git", "-C", str(args.reference), "rev-parse", "HEAD"]).decode().strip(),
+            "binarySha256": hashlib.sha256(args.binary.read_bytes()).hexdigest(),
+            "transport": "compiled Tauri, production IPC, local Core, WebKitGTK"}
+(args.output / "provenance.json").write_text(json.dumps(metadata, indent=2)+"\n")
 
 
 def command(method, route, payload=None):
@@ -90,6 +97,7 @@ try:
         wait(lambda: js("""const b=[...document.querySelectorAll('.source-candidate')].find(b=>b.textContent.includes(arguments[0]));
             if(b)b.click();return !!b;""", filename), filename)
         wait(lambda: js("return document.querySelector('.scenario-source-identity')?.textContent.includes(arguments[0])",filename), "loaded "+filename)
+        js("const d=document.querySelector('.scenario-sources');if(d.open)d.querySelector('summary').click();")
 
     select("Inspect atom", "atom-0004")
     assert js("return document.querySelectorAll('.engineering-node').length===8")

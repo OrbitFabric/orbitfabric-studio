@@ -77,7 +77,7 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/g1-browser/node_modules/playwright
         run: |
           bash tools/test/golden-intelligence/review.sh golden .irg-review/golden
-          bash tools/test/golden-intelligence/review.sh default .irg-review/default
+          IRG_WIDTH=1280 IRG_HEIGHT=800 bash tools/test/golden-intelligence/review.sh default .irg-review/default
 
       - uses: actions/upload-artifact@v4
         if: always() && github.head_ref == 'studio/intelligent-responsive-golden-v1'
@@ -237,8 +237,9 @@ jobs:
         run: |
           python -m pip install ./golden-core
           sudo apt-get install -y webkit2gtk-driver xvfb
+          mkdir -p .irg-desktop
           xvfb-run -a -s '-screen 0 1672x1000x24' dbus-run-session -- python tools/test/golden-intelligence/native-walkthrough.py \
-            src-tauri/target/debug/orbitfabric-studio golden-reference .irg-desktop
+            src-tauri/target/debug/orbitfabric-studio golden-reference .irg-desktop 2>&1 | tee .irg-desktop/walkthrough.txt
 
       - uses: actions/upload-artifact@v4
         if: always() && github.head_ref == 'studio/intelligent-responsive-golden-v1'

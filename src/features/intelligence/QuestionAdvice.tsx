@@ -1,6 +1,6 @@
 import { ScopeReview } from "./ScopeReview";
 import { createPortal } from "react-dom";
-import { useContext } from "react";
+import { useContext, useRef } from "react";
 import type { EntityRef } from "../../mission/entityRef";
 import { inspectionIdentity } from "../experience/inspection";
 import { AttentionContext, useAttentionMark } from "../attention/Attention";
@@ -16,11 +16,11 @@ import { propose } from "./planner";
 import { useRanking } from "./useRanking";
 import type { SignalControls } from "./useSignals";
 
-export function QuestionAdvice({ session, population, q, evidence, controls, explicit, labels, choose, apply, navigation, host, contextualHost, subject, onCatalogue }: {
+export function QuestionAdvice({ session, population, q, evidence, controls, explicit, labels, choose, apply, navigation, host, contextualHost, subject, onCatalogue, scenarioSlice }: {
   session: MissionSession; population: Population; q: Investigation; evidence: EvidenceUnderstandingModel;
   controls: SignalControls; explicit: EngineeringQuestion | null;
   labels: Record<EngineeringQuestion, string>; choose: (id: EngineeringQuestion) => void; apply: (q: Investigation) => void;
-  navigation: unknown; host: HTMLElement | null; contextualHost: HTMLElement | null; subject: EntityRef | null; onCatalogue: () => void;
+  scenarioSlice: boolean; navigation: unknown; host: HTMLElement | null; contextualHost: HTMLElement | null; subject: EntityRef | null; onCatalogue: () => void;
 }) {
   const authority = useMemo(() => readAuthority(session, population, q, evidence), [session, population, q, evidence]);
   const [localModel, setLocalModel] = useState(false);
@@ -60,8 +60,14 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
   const lastEvent = controls.events[controls.events.length - 1];
   const suggested = contextualHost && subject && !reason && ordered && lastEvent?.identity === subjectIdentity ? questionIds[0] : null;
   const meaningful = suggested ? `${subjectIdentity}:${suggested}` : "";
+  const consumedEvent = useRef<typeof lastEvent>(undefined);
+  const previousMeaning = useRef("");
   useEffect(() => {
-    if (meaningful && lastEvent) attention?.present({kind:"suggestion", identity:subjectIdentity, meaning:meaningful, origin:"user", trigger:String(lastEvent.sequence)});
+    if (!meaningful || !lastEvent || consumedEvent.current === lastEvent) return;
+    consumedEvent.current = lastEvent;
+    if (previousMeaning.current === meaningful) return;
+    previousMeaning.current = meaningful;
+    attention?.present({kind:"suggestion", identity:subjectIdentity, meaning:meaningful, origin:"user", trigger:String(lastEvent.sequence)});
   }, [meaningful, lastEvent, attention?.present]);
   const mark = useAttentionMark(subjectIdentity, "suggestion");
   return <>
@@ -110,7 +116,18 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
       })}</select></label>}
     {review && !current && <p role="status">Scope review invalidated: the context changed. Review a current proposal again.</p>}
     {reviewStatus && <p role="status">{reviewStatus}</p>}
-    {preview && <ScopeReview session={session} population={population} current={q} proposal={preview} evidence={evidence} authority={authority}
+    {preview && !scenarioSlice && <div className="scope-preview">
+      <strong>Reviewed Scope · {q.scope.length} currently selected → {preview.scope.length} proposed</strong>
+      {preview.scope.map((key,i) => <p key={key}>{q.question === "compare" ? (i ? "Right · " : "Left · ") : ""}
+        {population.get(key)?.declaration.scenario?.name}<code>{key}</code></p>)}
+      {preview.resultSha256 && <p>Exact Result <code>{preview.resultSha256}</code></p>}
+      {q.question === "association" && <p>Evidence Set <code>{evidence.evidenceSet?.sha256}</code></p>}
+      <button type="button" className="secondary-action" onClick={() => {
+        const next = reviewedTransition(session, population, q, evidence, preview.id);
+        if (next && current?.requestId === reply?.ticket.requestId) { apply(next); setReview(null); }
+      }}>Apply reviewed Scope</button>
+    </div>}
+    {preview && scenarioSlice && <ScopeReview session={session} population={population} current={q} proposal={preview} evidence={evidence} authority={authority}
       onCancel={() => {setReview(null);setReviewStatus("Review cancelled. Scope unchanged.");}}
       onApply={() => {
         const next = reviewedTransition(session, population, q, evidence, preview.id);

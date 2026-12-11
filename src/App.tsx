@@ -156,6 +156,17 @@ function App() {
     }
     setResponseRequest(null);
   }, [responseRequest, membershipKey, inspection, attention.present]);
+  useEffect(() => {
+    if (attention.response?.kind !== "inspection") return;
+    const container = document.querySelector<HTMLElement>(".scenario-primary > .scenario-layout");
+    const node = container?.querySelector<HTMLElement>('.engineering-node[data-attention="inspection"]');
+    if (!container || !node) return;
+    const viewport = container.getBoundingClientRect(), target = node.getBoundingClientRect();
+    // Reveal the explicitly inspected native node by scrolling the Scenario reader.
+    // Never pan, zoom, fit or reconstruct the graph camera.
+    if (target.bottom > viewport.bottom - 20) container.scrollTop += target.bottom - viewport.bottom + 20;
+    else if (target.top < viewport.top + 20) container.scrollTop += target.top - viewport.top - 20;
+  }, [attention.response?.serial]);
   const lastSignal = intelligence.events[intelligence.events.length - 1];
   const focusIdentity = intelligence.active && inspection && !evidenceModel.failures.length &&
     !Object.values(evidenceModel.pending).some(Boolean) && lastSignal?.identity === inspectionIdentity(inspection)

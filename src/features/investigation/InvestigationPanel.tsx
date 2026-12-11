@@ -158,7 +158,7 @@ export function InvestigationPanel({
       </div>
       {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={advisoryEvidence}
         controls={intelligence} explicit={explicit} labels={questions} choose={id => { choose(id); setOpen(true); }} apply={update} navigation={navigation}
-        host={adviceHost} contextualHost={scenarioSlice ? contextualHost : null} subject={subject} onCatalogue={() => setOpen(true)}/>}
+        scenarioSlice={scenarioSlice} host={adviceHost} contextualHost={scenarioSlice ? contextualHost : null} subject={subject} onCatalogue={() => setOpen(true)}/>}
       {scenarioSlice && resultHost && q.question === "participation" && answer.disposition === "AVAILABLE" && createPortal(
         <section className="investigation-result-dock" aria-label="Investigation result">
           <header><div><span className="eyebrow">Investigation result</span><strong>{rows.length} matching references · DECLARED</strong></div>
