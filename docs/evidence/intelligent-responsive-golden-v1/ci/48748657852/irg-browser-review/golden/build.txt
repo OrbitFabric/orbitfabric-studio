@@ -1,0 +1,28 @@
+[36mvite v6.4.5 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 588 modules transformed.
+rendering chunks...
+computing gzip size...
+[2m.sp3-browser-dist/[22m[32mtools/test/scenario-browser/index.html        [39m[1m[2m    0.39 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[32mintelligence.worker-Bkf7z6iA.js        [39m[1m[2m    4.11 kB[22m[1m[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[32minter-latin-400-normal-C38fXH4l.woff2  [39m[1m[2m   23.66 kB[22m[1m[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[32minter-latin-700-normal-Yt3aPRUw.woff2  [39m[1m[2m   24.36 kB[22m[1m[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[32minter-latin-600-normal-LgqL8muc.woff2  [39m[1m[2m   24.45 kB[22m[1m[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[32mapp-icon-CiQhE_sx.png                  [39m[1m[2m  236.75 kB[22m[1m[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[32morbital-horizon-DBENacCG.png           [39m[1m[2m2,272.04 kB[22m[1m[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[35mxyflow-BnuhLJ6X.css                    [39m[1m[2m   15.87 kB[22m[1m[22m[2m │ gzip:   2.67 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[35mmain-KeSs6xMj.css                      [39m[1m[2m  159.71 kB[22m[1m[22m[2m │ gzip:  27.09 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mpreload-helper-BlTxHScW.js             [39m[1m[2m    1.11 kB[22m[1m[22m[2m │ gzip:   0.65 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mindex-Bq890bcz.js                      [39m[1m[2m   12.97 kB[22m[1m[22m[2m │ gzip:   5.14 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mindex-krDhGsBI.js                      [39m[1m[2m   50.45 kB[22m[1m[22m[2m │ gzip:  10.19 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mxyflow-DFLUqDD1.js                     [39m[1m[2m  179.45 kB[22m[1m[22m[2m │ gzip:  58.80 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mreact-VAbzx0ih.js                      [39m[1m[2m  185.62 kB[22m[1m[22m[2m │ gzip:  58.50 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mhtml2canvas.esm-B0tyYwQk.js            [39m[1m[2m  202.36 kB[22m[1m[22m[2m │ gzip:  48.04 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36mmain-BmWxxdG0.js                       [39m[1m[33m  588.94 kB[39m[22m[2m │ gzip: 169.22 kB[22m
+[2m.sp3-browser-dist/[22m[2massets/[22m[36melk-BDgOLn4K.js                        [39m[1m[33m1,439.46 kB[39m[22m[2m │ gzip: 438.44 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 8.81s[39m

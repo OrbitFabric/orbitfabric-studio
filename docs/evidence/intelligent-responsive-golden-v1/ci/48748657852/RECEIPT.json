@@ -1,0 +1,90 @@
+{
+  "run": 48748657852,
+  "head": "8124f63ee197d792184ccd04d1a6aff8dac82aa6",
+  "tree": "999449373353cd198c7ac5f85f82052e66ce41dc",
+  "verified": "2026-12-11",
+  "jobs": [
+    {
+      "id": 149858605143,
+      "name": "Frontend build and logic tests",
+      "conclusion": "success",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/job/149858605143",
+      "log": "job-149858605143.txt.gz"
+    },
+    {
+      "id": 149858605473,
+      "name": "Pinned Core acceptance matrix",
+      "conclusion": "success",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/job/149858605473",
+      "log": "job-149858605473.txt.gz"
+    },
+    {
+      "id": 149858605566,
+      "name": "Rust tests, check and Tauri build",
+      "conclusion": "success",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/job/149858605566",
+      "log": "job-149858605566.txt.gz"
+    },
+    {
+      "id": 149858605642,
+      "name": "Real reference Integration Package acceptance",
+      "conclusion": "success",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/job/149858605642",
+      "log": "job-149858605642.txt.gz"
+    },
+    {
+      "id": 149858605718,
+      "name": "Pinned Core v1.3.0 Adapter Lifecycle acceptance",
+      "conclusion": "success",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/job/149858605718",
+      "log": "job-149858605718.txt.gz"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16502618064,
+      "name": "irg-browser-review",
+      "bytes": 6987171,
+      "sha256": "a18550c5b28760b1860fa6c51d75d1ec10a36d0157113c03f420be9e390e1773",
+      "downloadVerified": true,
+      "expires": "2027-03-11T08:51:41Z",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/artifacts/16502618064"
+    },
+    {
+      "id": 16502359067,
+      "name": "irs-browser-review",
+      "bytes": 634077,
+      "sha256": "f2442de6a2d404bc8bb05db43d25730e113e21491cd74235e6e457c6d5c6b190",
+      "downloadVerified": true,
+      "expires": "2027-03-11T08:51:41Z",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/artifacts/16502359067"
+    },
+    {
+      "id": 16502257641,
+      "name": "h4-core-compatibility-acceptance",
+      "bytes": 1117,
+      "sha256": "d0a0828f40db288ec56149d9c1da876cee23f29bfd7b076bd8ac9f63741d9342",
+      "downloadVerified": true,
+      "expires": "2027-03-11T08:51:41Z",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/artifacts/16502257641"
+    },
+    {
+      "id": 16502248089,
+      "name": "sp2-r1-native-acceptance",
+      "bytes": 18331,
+      "sha256": "419bd601e06fcc25412ca40f196177b2d49073f704c85c8bf58c3c2f81204edc",
+      "downloadVerified": true,
+      "expires": "2027-03-11T08:51:41Z",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/artifacts/16502248089"
+    },
+    {
+      "id": 16501498555,
+      "name": "irg-native-webkitgtk",
+      "bytes": 1728153,
+      "sha256": "f7374546b75214a1f1df340393a2eb97a1ea3ed3aab251f57e742c120a81f957",
+      "downloadVerified": true,
+      "expires": "2027-03-11T08:51:41Z",
+      "url": "https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/48748657852/artifacts/16501498555"
+    }
+  ]
+}

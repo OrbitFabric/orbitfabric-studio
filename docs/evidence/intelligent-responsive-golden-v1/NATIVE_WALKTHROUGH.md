@@ -1,6 +1,6 @@
 # REGIA native acceptance | First Golden vertical slice
 
-Use the final candidate commit recorded in README on branch `studio/intelligent-responsive-golden-v1`. Keep any existing worktree intact. Do not merge or release during this walkthrough.
+Use product candidate `8124f63ee197d792184ccd04d1a6aff8dac82aa6`, tree `999449373353cd198c7ac5f85f82052e66ce41dc`, on branch `studio/intelligent-responsive-golden-v1`. Keep any existing worktree intact. Do not merge or release during this walkthrough.
 
 ## Exact inputs
 
@@ -13,10 +13,16 @@ Use the final candidate commit recorded in README on branch `studio/intelligent-
 In an isolated Studio checkout with normal Linux Tauri prerequisites and the pinned Core executable available:
 
 ```bash
+git fetch origin studio/intelligent-responsive-golden-v1
+git worktree add --detach ../orbitfabric-studio-irg-native-8124f63 8124f63ee197d792184ccd04d1a6aff8dac82aa6
+cd ../orbitfabric-studio-irg-native-8124f63
+test "$(git rev-parse HEAD^{tree})" = 999449373353cd198c7ac5f85f82052e66ce41dc
 npm ci
 VITE_STUDIO_VISUAL_IDENTITY=dark-dimmed npm run tauri -- build --debug --no-bundle
 WEBKIT_DISABLE_DMABUF_RENDERER=1 ./src-tauri/target/debug/orbitfabric-studio
 ```
+
+The later dossier-only commit on the same branch contains the identical product source, verified by PRODUCT_SOURCE_SHA256.txt. The immutable product pin above reproduces the qualified behavior without depending on later branch movement. Verify the existing Core and Reference Mission checkouts with `git rev-parse HEAD`; use an isolated virtual environment for the pinned Core if needed, and ensure its `orbitfabric` is the executable found by Studio.
 
 Use the compiled binary. `tauri:dev` and TECH-01 stabilization are separate. Open the pinned Reference Mission directory, verify Core 1.4.0 compatibility and enter Scenarios. Use actual source inventory or Choose Scenario to open `payload_stop_acquisition_verification.yaml`.
 

@@ -1,0 +1,19 @@
+{
+  "cold": {
+    "samples": 12,
+    "p50_ms": 9,
+    "p95_ms": 12.200000000011642
+  },
+  "warm": {
+    "samples": 100,
+    "p50_ms": 0.09999999997671694,
+    "p95_ms": 0.20000000001164153
+  },
+  "declarations": 1,
+  "eligibleResultBindings": 1,
+  "orderedEvents": 3,
+  "questionCandidates": 4,
+  "requestBytes": 1995,
+  "pageHeapBytes": 39600000,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36"
+}
