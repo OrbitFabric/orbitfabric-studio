@@ -1,0 +1,80 @@
+{
+  "current": {
+    "bareResolution": {
+      "configuredExecutable": "orbitfabric",
+      "resolvedExecutable": "/tmp/orbitfabric-studio-h4-current/bin/orbitfabric"
+    },
+    "interface": {
+      "args": [
+        "export",
+        "core-interface",
+        "--json",
+        "/tmp/orbitfabric-studio/core/10208/h4-current/core_interface.json"
+      ],
+      "executable": "/tmp/orbitfabric-studio-h4-current/bin/orbitfabric",
+      "exitCode": 0,
+      "operation": "core-interface",
+      "processCompleted": true,
+      "reportPath": "/tmp/orbitfabric-studio/core/10208/h4-current/core_interface.json",
+      "reportText": "{\n  \"capabilities\": [\n    {\n      \"contract_kind\": \"orbitfabric.coverage_summary\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"coverage_summary\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.dashboard_summary\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"dashboard_summary\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.entity_index\",\n      \"contract_version\": \"0.1\",\n      \"id\": \"entity_index\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.integration_input_set\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"integration_input_set\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.mission_snapshot\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"mission_snapshot\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.model_summary\",\n      \"contract_version\": \"0.1\",\n      \"id\": \"model_summary\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.relationship_manifest\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"relationship_manifest\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.scenario_declaration\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"scenario_declaration\"\n    },\n    {\n      \"contract_kind\": \"orbitfabric.scenario_run_index\",\n      \"contract_version\": \"0.1-candidate\",\n      \"id\": \"scenario_run_index\"\n    }\n  ],\n  \"interface_sha256\": \"e10314cad28a1cfe14cea89f24d334524c7b401a2149c6e63d0d27ceaac8c029\",\n  \"interface_version\": \"0.1-candidate\",\n  \"kind\": \"orbitfabric.core_interface\",\n  \"orbitfabric_version\": \"1.3.0\"\n}\n",
+      "stderr": "",
+      "stdout": "OrbitFabric Core Interface Export 1.3.0\n\nInterface version: 0.1-candidate\nInterface SHA-256: e10314cad28a1cfe14cea89f24d334524c7b401a2149c6e63d0d27ceaac8c029\nCapabilities: 9\nJSON report written to: /tmp/orbitfabric-studio/core/10208/h4-current/core_interface.json\n\nResult: PASSED\n",
+      "timedOut": false
+    },
+    "resolution": {
+      "configuredExecutable": "/tmp/orbitfabric-studio-h4-current/bin/orbitfabric",
+      "resolvedExecutable": "/tmp/orbitfabric-studio-h4-current/bin/orbitfabric"
+    },
+    "version": {
+      "args": [
+        "--version"
+      ],
+      "executable": "/tmp/orbitfabric-studio-h4-current/bin/orbitfabric",
+      "exitCode": 0,
+      "operation": "version",
+      "processCompleted": true,
+      "reportPath": null,
+      "reportText": null,
+      "stderr": "",
+      "stdout": "orbitfabric 1.3.0\n",
+      "timedOut": false
+    }
+  },
+  "historical": {
+    "interface": {
+      "args": [
+        "export",
+        "core-interface",
+        "--json",
+        "/tmp/orbitfabric-studio/core/10208/h4-historical/core_interface.json"
+      ],
+      "executable": "/tmp/orbitfabric-studio-h4-historical/bin/orbitfabric",
+      "exitCode": 2,
+      "operation": "core-interface",
+      "processCompleted": true,
+      "reportPath": "/tmp/orbitfabric-studio/core/10208/h4-historical/core_interface.json",
+      "reportText": null,
+      "stderr": "\u001b[1;33mUsage: \u001b[0m\u001b[1morbitfabric export [OPTIONS] COMMAND [ARGS]...\u001b[0m\n\u001b[2mTry \u001b[0m\u001b[2;34m'orbitfabric export \u001b[0m\u001b[1;2;34m-\u001b[0m\u001b[1;2;34m-help\u001b[0m\u001b[2;34m'\u001b[0m\u001b[2m for help.\u001b[0m\n\u001b[31m╭─\u001b[0m\u001b[31m Error \u001b[0m\u001b[31m─────────────────────────────────────────────────────────────────────\u001b[0m\u001b[31m─╮\u001b[0m\n\u001b[31m│\u001b[0m No such command 'core-interface'.                                            \u001b[31m│\u001b[0m\n\u001b[31m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\n",
+      "stdout": "",
+      "timedOut": false
+    },
+    "resolution": {
+      "configuredExecutable": "/tmp/orbitfabric-studio-h4-historical/bin/orbitfabric",
+      "resolvedExecutable": "/tmp/orbitfabric-studio-h4-historical/bin/orbitfabric"
+    },
+    "version": {
+      "args": [
+        "--version"
+      ],
+      "executable": "/tmp/orbitfabric-studio-h4-historical/bin/orbitfabric",
+      "exitCode": 0,
+      "operation": "version",
+      "processCompleted": true,
+      "reportPath": null,
+      "reportText": null,
+      "stderr": "",
+      "stdout": "orbitfabric 1.3.0\n",
+      "timedOut": false
+    }
+  }
+}

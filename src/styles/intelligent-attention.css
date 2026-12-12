@@ -1,0 +1,130 @@
+/* Shared presentation grammar. Native focus and declared family colors are untouched. */
+:root { --intelligent-accent: #d7c49c; --intelligent-wash: #d7c49c12; }
+[data-attention] { --attention-delay: 0ms; }
+[data-attention-surface="graph"] { --attention-delay: 180ms; }
+[data-attention-surface="inspector"] { --attention-delay: 360ms; }
+[data-attention-moving="true"] { animation: intelligent-attention 900ms ease-in-out 2; animation-delay: var(--attention-delay); }
+@keyframes intelligent-attention {
+  0%, 100% { outline: 1px solid transparent; outline-offset: -2px; }
+  45% { outline: 2px solid var(--intelligent-accent); outline-offset: -2px; }
+}
+/* Two passes, each lasting 2 s. Peaks travel result → graph → Inspector. */
+[data-attention="inspection"][data-attention-surface="graph"],
+[data-attention="confirmation"][data-attention-surface="bar"] { --attention-delay: 450ms; }
+[data-attention="inspection"][data-attention-surface="inspector"],
+[data-attention="confirmation"][data-attention-surface="dock"] { --attention-delay: 900ms; }
+@media (prefers-reduced-motion: no-preference) {
+  body:not([data-studio-capture="active"]) [data-attention-moving="true"]:is([data-attention="inspection"],[data-attention="confirmation"]) {
+    animation: coordinated-wave 2000ms ease-in-out var(--attention-delay) 2;
+  }
+  body:not([data-studio-capture="active"]) [data-attention-moving="true"][data-reveal-wave="true"] {
+    animation-name: coordinated-reveal;
+  }
+}
+@keyframes coordinated-wave {
+  0%, 74%, 100% { box-shadow: inset 0 0 0 1px transparent; }
+  20%, 38% { box-shadow: inset 0 0 0 4px #f4d396, inset 0 0 18px #f0c77b55; }
+}
+@keyframes coordinated-reveal {
+  0%, 74%, 100% { box-shadow: inset 0 0 0 1px transparent; }
+  20%, 38% { box-shadow: inset 0 0 0 4px #f4d396, inset 0 0 18px #f0c77b55; }
+}
+.viewport-cue { color: var(--intelligent-accent); padding: 5px 0; }
+.viewport-cue button { margin-top: 4px; }
+.intelligent-signature { color: var(--intelligent-accent); font-size: 11px; font-weight: 650; letter-spacing: .035em; }
+.intelligent-context { border: 1px solid var(--intelligent-accent); border-radius: var(--radius-sm); padding: 12px; margin-block: 10px; background: var(--intelligent-wash); }
+.intelligent-context p { margin: 6px 0; font-size: 12px; overflow-wrap: anywhere; }
+.intelligent-context button { width: 100%; text-align: left; margin-top: 6px; }
+.intelligent-context small { display: block; color: var(--text-secondary); font-size: 11px; }
+.intelligence-toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; white-space: nowrap; color: var(--text-secondary); }
+.intelligence-toggle:has(input:checked) { color: var(--intelligent-accent); }
+.intelligence-toggle input { accent-color: var(--intelligent-accent); }
+.studio-capture-surface .investigation-panel.is-scenario-slice .investigation-content:not([hidden]) {
+  left: 16px; right: auto; width: min(460px, calc(100% - 32px));
+}
+.is-scenario-slice .question-advice .advice-questions { display: grid; grid-template-columns: 1fr; }
+.intelligence-context-slot:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-attention-moving="true"] { animation: none; }
+}
+body[data-studio-capture="active"] [data-attention-moving="true"] { animation: none; }
+/* Ordinary Scenario selection is blue, independently of the advisory signature. */
+:root .scenario-layout .engineering-node.is-selected,
+:root[data-studio-visual-identity="dark-dimmed"] .scenario-layout .engineering-node.is-selected {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+
+.investigation-result-slot:empty { display: none; }
+.investigation-result-dock { margin: 12px 20px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--bg-surface); }
+.investigation-result-dock header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.investigation-result-dock header strong, .investigation-result-dock .eyebrow { display: block; margin: 0; }
+.investigation-result-dock p, .investigation-result-dock small { font-size: 11px; color: var(--text-secondary); margin: 6px 0; overflow-wrap: anywhere; }
+.participation-results { max-height: 180px; overflow: auto; }
+.participation-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px; border: 1px solid var(--line-subtle); border-radius: var(--radius-sm); }
+.participation-result > div { min-width: 0; }
+.participation-result strong, .participation-result span { display: block; font-size: 12px; }
+.participation-result details { font-size: 11px; color: var(--text-secondary); }
+.participation-result code { display: block; overflow-wrap: anywhere; }
+.participation-result button { flex-shrink: 0; }
+[data-attention="inspection"] { border-color: var(--intelligent-accent); }
+.node-response-label { position: absolute; top: -19px; left: 0; font-size: 10px; white-space: nowrap; color: var(--intelligent-accent); background: var(--bg-surface); padding: 2px 6px; border-radius: 3px; }
+@media (max-width: 700px) {
+  .investigation-result-dock { margin: 8px; }
+  .participation-results { max-height: 160px; }
+  .investigation-result-dock header { flex-wrap: wrap; }
+}
+
+.scenario-primary { display: flex; flex-direction: column; overflow: hidden !important; }
+.scenario-primary > .scenario-layout { flex: 1; min-height: 0; overflow: auto; }
+.scenario-primary > .investigation-result-slot { order: 2; flex-shrink: 0; }
+/* The bar can wrap at compact widths. Keep its controls outside the disclosure. */
+.studio-capture-surface .investigation-panel { position: relative; }
+.studio-capture-surface .investigation-content:not([hidden]) { top: calc(100% + 6px); }
+.scope-review-dialog {
+  width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto;
+  margin: auto; padding: 22px; color: var(--text-primary); background: var(--bg-surface);
+  border: 1px solid var(--intelligent-accent); border-radius: var(--radius-md);
+  box-shadow: 0 16px 70px #0008;
+}
+.scope-review-dialog::backdrop { background: #070d18b3; }
+.scope-review-dialog header { display: flex; justify-content: space-between; gap: 16px; }
+.scope-review-dialog h2 { font-size: 21px; margin: 6px 0 12px; }
+.scope-review-dialog h3 { font-size: 13px; margin: 0 0 8px; }
+.scope-review-dialog p, .scope-review-dialog li, .scope-review-dialog dl { font-size: 12px; line-height: 1.5; }
+.scope-review-summary { color: var(--intelligent-accent); }
+.scope-review-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.scope-review-columns section, .scope-rationale { padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--bg-raised); }
+.scope-review-columns .scope-proposed { border-color: var(--intelligent-accent); background: var(--intelligent-wash); }
+.scope-review-dialog ul { padding-left: 18px; }
+.scope-review-columns li { margin: 10px 0; }
+.scope-review-dialog small { display: block; color: var(--text-secondary); font-family: var(--font-mono); }
+.scope-rationale { margin: 12px 0; }
+.scope-source-details { padding: 12px; border: 1px solid var(--line-subtle); border-radius: var(--radius-sm); }
+.scope-source-details section { padding-top: 12px; }
+.scope-review-dialog code { display: block; overflow-wrap: anywhere; font-size: 11px; }
+.scope-review-dialog footer { border-top: 1px solid var(--line-strong); margin-top: 16px; padding-top: 10px; }
+.scope-review-dialog footer > div { display: flex; justify-content: flex-end; gap: 10px; }
+.scope-review-dialog footer p { color: var(--text-secondary); }
+.scope-review-dialog :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 700px) { .scope-review-columns { grid-template-columns: 1fr; } .scope-review-dialog { padding: 14px; } }
+body[data-studio-capture="active"] .scenario-primary { display: block; overflow: visible !important; }
+body[data-studio-capture="active"] .scenario-primary > .scenario-layout { overflow: visible; }
+
+.scope-recommendations { list-style: none; padding: 2px; margin: 0; max-height: min(32vh, 18rem); overflow-y: auto; }
+.scope-recommendation { display: grid; gap: 4px; width: 100%; padding: 10px 12px; margin: 3px 0; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.scope-recommendation span { font-size: 11px; }
+.scope-review-link, .scope-confirmation { color: var(--intelligent-accent); }
+.scope-confirmation { display: inline-block; margin-inline-start: 8px; }
+.scope-recommendation:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+.studio-wordmark img { object-fit: contain; flex: none; }
+:root .scenario-layout .scenario-engineering-canvas .engineering-node.is-selected {
+  outline: var(--selection-contour) solid #65b5ff;
+  outline-offset: 1px;
+}
+.native-selection-marker { position: absolute; right: 3px; bottom: 1px; color: #87c7ff; font-size: var(--selection-marker); line-height: 1; text-shadow: 0 1px 2px #07111b; pointer-events: none; }
+.scenario-engineering-canvas .react-flow__node:focus-visible { outline: 2px dashed var(--text-primary); outline-offset: 7px; }
+.scope-review-dialog header > button { align-self: flex-start; flex: none; width: 32px; height: 32px; padding: 0; }
+.scope-membership { display: block; width: fit-content; margin-bottom: 4px; font-size: 10px; font-weight: 650; color: var(--text-secondary); }
+.scope-membership[data-change="Removed"] { border-inline-start: 2px dashed currentColor; padding-inline-start: 5px; }
+.scope-membership[data-change="Retained"]::before { content: "✓ "; }

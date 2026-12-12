@@ -70,6 +70,7 @@
     "src/features/experience/graphModel.ts",
     "src/features/experience/inspection.ts",
     "src/features/investigation/investigationModel.ts",
+    "src/features/attention/attention.ts",
     "src/features/intelligence/protocol.ts",
     "src/features/intelligence/neuralGateway.ts",
     "src/features/intelligence/authority.ts",

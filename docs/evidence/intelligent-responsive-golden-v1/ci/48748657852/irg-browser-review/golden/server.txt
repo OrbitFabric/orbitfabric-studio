@@ -1,0 +1,21 @@
+127.0.0.1 - - [11/Dec/2026 08:53:46] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /tools/test/scenario-browser/index.html?evidence=r1 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/index-krDhGsBI.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/preload-helper-BlTxHScW.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /.sp2-acceptance/reports.json HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] code 404, message File not found
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /source-commit.json HTTP/1.1" 404 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/xyflow-BnuhLJ6X.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/main-KeSs6xMj.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/main-BmWxxdG0.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/react-VAbzx0ih.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/xyflow-DFLUqDD1.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/elk-BDgOLn4K.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/app-icon-CiQhE_sx.png HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/inter-latin-700-normal-Yt3aPRUw.woff2 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/inter-latin-400-normal-C38fXH4l.woff2 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/orbital-horizon-DBENacCG.png HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:47] "GET /assets/inter-latin-600-normal-LgqL8muc.woff2 HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:48] "GET /assets/intelligence.worker-Bkf7z6iA.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 08:53:51] "GET /assets/intelligence.worker-Bkf7z6iA.js HTTP/1.1" 304 -
+127.0.0.1 - - [11/Dec/2026 08:53:52] "GET /assets/intelligence.worker-Bkf7z6iA.js HTTP/1.1" 304 -
