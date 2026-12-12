@@ -116,7 +116,7 @@ try:
     click_button("Inspect atom")
     exists('.engineering-node[data-attention="inspection"]')
     frames=[]
-    for i,delay in enumerate([0,.2,.3,.5,1.3]):
+    for i,delay in enumerate([0,.45,.45,1.1,.45,.45,2.1]):
         time.sleep(delay)
         frames.append(js("""return [...document.querySelectorAll('[data-attention]')].map(e=>({surface:e.getAttribute('data-attention-surface'),moving:e.getAttribute('data-attention-moving'),animation:getComputedStyle(e).animationName,delay:getComputedStyle(e).animationDelay}));"""))
         screenshot("native-g03-frame-"+str(i))

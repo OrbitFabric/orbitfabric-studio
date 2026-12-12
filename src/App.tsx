@@ -161,7 +161,13 @@ function App() {
     const container = document.querySelector<HTMLElement>(".scenario-primary > .scenario-layout");
     const node = container?.querySelector<HTMLElement>('.engineering-node[data-attention="inspection"]');
     if (!container || !node) return;
-    const viewport = container.getBoundingClientRect(), target = node.getBoundingClientRect();
+    const viewport = container.getBoundingClientRect();
+    const camera = node.closest(".react-flow")?.getBoundingClientRect();
+    if (!camera) return;
+    const rect = node.getBoundingClientRect();
+    const insideCamera = rect.bottom > camera.top && rect.top < camera.bottom &&
+      rect.right > camera.left && rect.left < camera.right;
+    const target = insideCamera ? {top: Math.max(rect.top, camera.top), bottom: Math.min(rect.bottom, camera.bottom)} : camera;
     // Reveal the explicitly inspected native node by scrolling the Scenario reader.
     // Never pan, zoom, fit or reconstruct the graph camera.
     if (target.bottom > viewport.bottom - 20) container.scrollTop += target.bottom - viewport.bottom + 20;

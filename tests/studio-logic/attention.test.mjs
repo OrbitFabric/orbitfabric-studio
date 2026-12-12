@@ -36,3 +36,23 @@ test("explicit changed outcomes supersede presentation without altering the inpu
   assert.deepEqual(event,original);
   assert.equal(gate.present(ticket,{...event,kind:"inspection",identity:"exact atom-0004"}),null);
 });
+
+test("camera clipping uses graph bounds independently of reader scroll", () => {
+  const {cameraVisibility} = require("../../.test-dist/features/attention/attention.js");
+  const camera = {left:20, right:420, top:900, bottom:1150};
+  assert.equal(cameraVisibility(undefined,camera),"absent");
+  assert.equal(cameraVisibility({...camera,left:400,right:460},camera),"partial");
+  assert.equal(cameraVisibility({...camera,left:420,right:460},camera),"outside");
+  assert.equal(cameraVisibility(camera,camera),"visible");
+});
+test("explicit reveal can replay only the current inspection once", () => {
+  const gate = new AttentionGate();
+  const ticket = gate.enter({},true);
+  const inspection = gate.present(ticket,{...event,kind:"inspection"});
+  const replay = gate.replayReveal(ticket,inspection);
+  assert.ok(replay);
+  assert.equal(gate.replayReveal(ticket,inspection),null);
+  assert.equal(gate.replayReveal(ticket,replay),null);
+  gate.enter({},true);
+  assert.equal(gate.replayReveal(ticket,inspection),null);
+});

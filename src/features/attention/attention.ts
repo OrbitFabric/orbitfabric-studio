@@ -18,6 +18,12 @@ export class AttentionGate {
     }
     return { context, revision: this.revision };
   }
+  replayReveal(ticket: AttentionTicket, prior: AttentionResponse) {
+    if (!this.enabled || ticket.context !== this.context || ticket.revision !== this.revision ||
+        prior.revision !== ticket.revision || prior.serial !== this.serial ||
+        prior.kind !== "inspection" || prior.trigger === "explicit-reveal") return null;
+    return { ...prior, trigger: "explicit-reveal", serial: ++this.serial };
+  }
   present(ticket: AttentionTicket, event: AttentionEvent): AttentionResponse | null {
     if (!this.enabled || ticket.context !== this.context || ticket.revision !== this.revision ||
       event.origin !== "user" || !event.trigger || !event.identity || !event.meaning) return null;
@@ -27,4 +33,14 @@ export class AttentionGate {
     this.last = fingerprint;
     return { ...event, serial: ++this.serial, revision: this.revision };
   }
+}
+
+export type Bounds = { top: number; bottom: number; left: number; right: number };
+export function cameraVisibility(target: Bounds | undefined, camera: Bounds | undefined) {
+  if (!target || !camera) return "absent";
+  if (target.bottom <= camera.top || target.top >= camera.bottom ||
+      target.right <= camera.left || target.left >= camera.right) return "outside";
+  if (target.top < camera.top - 1 || target.bottom > camera.bottom + 1 ||
+      target.left < camera.left - 1 || target.right > camera.right + 1) return "partial";
+  return "visible";
 }

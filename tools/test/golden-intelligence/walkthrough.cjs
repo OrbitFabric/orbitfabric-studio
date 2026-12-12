@@ -46,7 +46,7 @@ const fs=require('node:fs');
  await page.waitForFunction(()=>window.irgRequest?.events.at(-1)?.signal === "atom");
  const signalCount=await page.evaluate(()=>window.irgRequest.events.length);
  const animation=[];
- for (const delay of [0,200,300,500,1300]) {
+ for (const delay of [0,450,450,1100,450,450,2100]) {
    if(delay) await page.waitForTimeout(delay);
    animation.push(await page.evaluate(()=>[...document.querySelectorAll('[data-attention]')].map(e=>({surface:e.getAttribute('data-attention-surface'),moving:e.getAttribute('data-attention-moving'),animation:getComputedStyle(e).animationName,delay:getComputedStyle(e).animationDelay}))));
    await page.screenshot({path:output+'/v2-frame-'+animation.length+'.png'});
