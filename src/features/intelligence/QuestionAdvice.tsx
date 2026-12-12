@@ -1,3 +1,4 @@
+import { ScopeRecommendations } from "./ScopeRecommendations";
 import { ScopeReview } from "./ScopeReview";
 import { createPortal } from "react-dom";
 import { useContext, useRef } from "react";
@@ -16,10 +17,11 @@ import { propose } from "./planner";
 import { useRanking } from "./useRanking";
 import type { SignalControls } from "./useSignals";
 
-export function QuestionAdvice({ session, population, q, evidence, controls, explicit, labels, choose, apply, navigation, host, contextualHost, subject, onCatalogue, scenarioSlice }: {
+export function QuestionAdvice({ session, population, q, evidence, controls, explicit, labels, choose, apply, navigation, host, contextualHost, subject, onCatalogue, scenarioSlice, references }: {
   session: MissionSession; population: Population; q: Investigation; evidence: EvidenceUnderstandingModel;
   controls: SignalControls; explicit: EngineeringQuestion | null;
   labels: Record<EngineeringQuestion, string>; choose: (id: EngineeringQuestion) => void; apply: (q: Investigation) => void;
+  references: ReadonlyArray<{sourceKey: string; atom: {id: string}; role: string}>;
   scenarioSlice: boolean; navigation: unknown; host: HTMLElement | null; contextualHost: HTMLElement | null; subject: EntityRef | null; onCatalogue: () => void;
 }) {
   const authority = useMemo(() => readAuthority(session, population, q, evidence), [session, population, q, evidence]);
@@ -107,7 +109,11 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
     <p>{!explicit ? "Choose a question explicitly to review a Scope." : explicit === "execution" ? "Unsupported execution query." :
       reason ?? scopeIssue ?? (!reply ? "Reading current context..." : !reply.scopes.length ? "No valid Scope. Check the Anchor, declarations, operands and exact producer bindings." :
       "Review a proposal before applying it.")} Coverage UNKNOWN · assessment UNAVAILABLE.</p>
-    {!!reply?.scopes.length && <label>Review Scope proposal <select value={current?.id ?? ""} onChange={event =>
+    {!!reply?.scopes.length && scenarioSlice && <ScopeRecommendations ordered={reply.scopes} proposals={proposals}
+      authority={authority} current={q} population={population} references={references} review={id => {
+        setReviewStatus(""); setReview({requestId: reply.ticket.requestId, id});
+      }}/>}
+    {!!reply?.scopes.length && !scenarioSlice && <label>Review Scope proposal <select value={current?.id ?? ""} onChange={event =>
       (setReviewStatus(""), setReview({ requestId: reply.ticket.requestId, id: event.target.value }))}>
       <option value="">Choose candidate</option>{reply.scopes.map(({ id }, index) => {
         const p = proposals.find(candidate => candidate.id === id)!;

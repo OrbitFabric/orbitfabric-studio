@@ -71,8 +71,7 @@ async function main() {
     await waitText(".experience-inspector","payload.stop_acquisition");
     await open();
     await btn("Include loaded declaration").click();
-    await review.waitFor();
-    await review.selectOption({index:1});
+    await page.locator(".scope-recommendation").first().click();
     await waitText(".scope-preview","b19ff6e1");
     await btn("Apply reviewed Scope").click();
     console.log("PASS subject, fault/autonomy, exact Scenario, eight graph atoms, Capture and participation review");
@@ -148,7 +147,7 @@ async function main() {
     await btn("Include loaded declaration").click();
     await page.getByLabel("Anchor",{exact:true}).selectOption({label:"data_products:radiation_histogram"});
     await page.locator(".advice-questions button").filter({hasText:"Where does this subject participate?"}).click();
-    await review.selectOption({index:1});
+    await page.locator(".scope-recommendation").first().click();
     await waitText(".scope-preview","delayed_sband_downlink_backlog_pending");
     await btn("Apply reviewed Scope").click();
     await waitText(".investigation-result-dock","atom-0030");

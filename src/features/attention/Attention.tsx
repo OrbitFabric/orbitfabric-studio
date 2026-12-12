@@ -26,11 +26,12 @@ export function useAttention(context: object, enabled: boolean) {
 }
 export type AttentionControls = ReturnType<typeof useAttention>;
 export const AttentionContext = createContext<AttentionControls | null>(null);
-export function useAttentionMark(identity: string | undefined, surface: "result" | "graph" | "inspector" | "suggestion") {
+export function useAttentionMark(identity: string | undefined, surface: "result" | "graph" | "inspector" | "suggestion" | "scope" | "bar" | "dock") {
   const attention = useContext(AttentionContext);
   const response = attention?.response;
+  const confirmation = surface === "scope" || surface === "bar" || surface === "dock";
   const matches = !!identity && identity === response?.identity &&
-    (surface === "suggestion" ? response.kind === "suggestion" : response.kind === "inspection");
+    (surface === "suggestion" ? response.kind === "suggestion" : response.kind === (confirmation ? "confirmation" : "inspection"));
   return {
     "data-attention": matches ? response.kind : undefined,
     "data-reveal-wave": matches && response.trigger === "explicit-reveal" ? "true" : undefined,

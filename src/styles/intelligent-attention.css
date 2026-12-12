@@ -109,3 +109,10 @@ body[data-studio-capture="active"] [data-attention-moving="true"] { animation: n
 @media (max-width: 700px) { .scope-review-columns { grid-template-columns: 1fr; } .scope-review-dialog { padding: 14px; } }
 body[data-studio-capture="active"] .scenario-primary { display: block; overflow: visible !important; }
 body[data-studio-capture="active"] .scenario-primary > .scenario-layout { overflow: visible; }
+
+.scope-recommendations { list-style: none; padding: 2px; margin: 0; max-height: min(32vh, 18rem); overflow-y: auto; }
+.scope-recommendation { display: grid; gap: 4px; width: 100%; padding: 10px 12px; margin: 3px 0; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.scope-recommendation span { font-size: 11px; }
+.scope-review-link, .scope-confirmation { color: var(--intelligent-accent); }
+.scope-confirmation { display: inline-block; margin-inline-start: 8px; }
+.scope-recommendation:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }

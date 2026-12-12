@@ -133,12 +133,12 @@ try:
     choose_source("payload_stop_acquisition_verification.yaml")
     click_button("Engineering questions")
     select("Question", "participation")
-    wait(lambda: js("return document.querySelectorAll('.question-advice select option').length>1"), "current proposals")
+    wait(lambda: js("return document.querySelectorAll('.scope-recommendation').length>0"), "current proposals")
     def review_r1():
-        js("""const s=document.querySelector('.question-advice select');
-            s.value=[...s.options].find(o=>o.textContent.includes('Payload stop acquisition verification')&&!o.textContent.includes(' + ')).value;
-            s.dispatchEvent(new Event('change',{bubbles:true}));""")
+        js("""[...document.querySelectorAll('.scope-recommendation')].find(b=>
+          b.textContent.includes('Payload stop acquisition verification')&&!b.textContent.includes(' + ')).click();""")
         exists(".scope-review-dialog[open]")
+    screenshot("native-recommendations")
     review_r1()
     assert js("return document.querySelector('.scope-review-summary').textContent.includes('2 currently selected')")
     assert js("return document.querySelector('.scope-review-summary').textContent.includes('1 proposed')")
@@ -149,6 +149,8 @@ try:
     review_r1()
     click_button("Apply reviewed Scope")
     assert js("return document.querySelector('.investigation-result-dock').textContent.includes('1 selected / 2 admitted')")
+    exists('.investigation-result-dock[data-attention="confirmation"]')
+    screenshot("native-applied")
     select("Question", "execution")
     assert js("return document.querySelector('.answer-boundary').textContent.includes('UNSUPPORTED')")
     print("PASS compiled Golden Tauri: real Core 1.4 and Reference Mission, G01/G02, exact participation, coordinated bounded animation, unchanged camera/eight atoms, Return, G04 two-to-one, Cancel/Apply, unchanged population, unsupported execution")

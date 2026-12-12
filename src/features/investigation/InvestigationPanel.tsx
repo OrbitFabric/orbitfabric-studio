@@ -2,8 +2,8 @@ import { createPortal } from "react-dom";
 import { ParticipationResult } from "./ParticipationResult";
 import { QuestionAdvice } from "../intelligence/QuestionAdvice";
 import type { SignalControls } from "../intelligence/useSignals";
-import { AttentionContext } from "../attention/Attention";
-import { useContext, useLayoutEffect, useMemo, useState } from "react";
+import { AttentionContext, useAttentionMark } from "../attention/Attention";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MissionSession } from "../../mission/MissionSession";
 import { entityKey, type EntityRef } from "../../mission/entityRef";
 import type { ScenarioSlotState } from "../../convergence/scenarioSlot";
@@ -73,7 +73,7 @@ export function InvestigationPanel({
     useState<Investigation | null>(null);
   const q = state.current;
   const attention = useContext(AttentionContext);
-  useLayoutEffect(() => { attention?.cancel(); }, [q, population, navigation, attention?.cancel]);
+
   const [explicit, setExplicit] = useState<EngineeringQuestion | null>(null);
   function choose(question: EngineeringQuestion) {
     setExplicit(question);
@@ -118,12 +118,36 @@ export function InvestigationPanel({
     q.representation === "actions"
       ? answer.participation.filter((p) => p.atom.role === "action")
       : answer.participation;
+  const scopeIdentity = JSON.stringify([session.sessionId, session.generation, [...q.scope].sort()]);
+  const scopeMark = useAttentionMark(scopeIdentity, "scope");
+  const barMark = useAttentionMark(scopeIdentity, "bar");
+  const dockMark = useAttentionMark(scopeIdentity, "dock");
+  const matchSignature = JSON.stringify(rows.map(row => [row.sourceKey, row.atom.id, row.role]).sort());
+  const pendingApply = useRef<{next: Investigation; before: string; population: Population; navigation: unknown} | null>(null);
+  function applyReviewed(next: Investigation) {
+    if (scenarioSlice && (next.scope.length !== q.scope.length || next.scope.some(key => !q.scope.includes(key)))) {
+      pendingApply.current = {next, before: matchSignature, population, navigation};
+    }
+    update(next);
+  }
+  useLayoutEffect(() => {
+    attention?.cancel();
+    const pending = pendingApply.current;
+    pendingApply.current = null;
+    if (!pending || pending.population !== population || pending.navigation !== navigation ||
+        JSON.stringify(pending.next) !== JSON.stringify(q)) return;
+    const meaning = q.question === "participation" ?
+      (pending.before === matchSignature ? "Matching references unchanged" : "Matching references updated") :
+      "Reviewed bindings applied";
+    attention?.present({kind: "confirmation", identity: scopeIdentity, meaning, origin: "user", trigger: "reviewed-apply"});
+  }, [q, population, navigation, scopeIdentity, matchSignature, attention?.present, attention?.cancel]);
+  const confirmed = attention?.response?.kind === "confirmation" && attention.response.identity === scopeIdentity;
   return (
     <section
       className={`investigation-panel${open ? " is-open" : ""}${scenarioSlice ? " is-scenario-slice" : ""}`}
       aria-label="Engineering investigation"
     >
-      <div className="investigation-bar">
+      <div className="investigation-bar" {...barMark}>
         <button
           className="secondary-action"
           aria-expanded={open}
@@ -136,6 +160,7 @@ export function InvestigationPanel({
             ? `${q.anchor.domain}:${q.anchor.id}`
             : "Choose a question or acquire an exact subject"}{" "}
           · {q.scope.length} selected declarations
+          {confirmed && <small className="scope-confirmation">✓ Scope applied by you</small>}
         </span>
         <button
           className="secondary-action"
@@ -156,14 +181,15 @@ export function InvestigationPanel({
           <span>Only this explicit action changes Anchor. Scope is retained.</span>
         </small>
       </div>
-      {intelligence.active && <QuestionAdvice session={session} population={population} q={q} evidence={advisoryEvidence}
-        controls={intelligence} explicit={explicit} labels={questions} choose={id => { choose(id); setOpen(true); }} apply={update} navigation={navigation}
+      {intelligence.active && <QuestionAdvice references={answer.participation} session={session} population={population} q={q} evidence={advisoryEvidence}
+        controls={intelligence} explicit={explicit} labels={questions} choose={id => { choose(id); setOpen(true); }} apply={applyReviewed} navigation={navigation}
         scenarioSlice={scenarioSlice} host={adviceHost} contextualHost={scenarioSlice ? contextualHost : null} subject={subject} onCatalogue={() => setOpen(true)}/>}
       {scenarioSlice && resultHost && q.question === "participation" && answer.disposition === "AVAILABLE" && createPortal(
-        <section className="investigation-result-dock" aria-label="Investigation result">
+        <section {...dockMark} className="investigation-result-dock" aria-label="Investigation result">
           <header><div><span className="eyebrow">Investigation result</span><strong>{rows.length} matching references · DECLARED</strong></div>
             <button className="secondary-action" onClick={() => setOpen(!open)}>{open ? "Hide investigation controls" : "Review investigation"}</button></header>
           <p>Anchor <strong>{q.anchor?.domain}:{q.anchor?.id}</strong> · {q.scope.length} selected / {population.size} admitted declarations</p>
+          {confirmed && <p className="scope-confirmation" role="status">✓ Scope applied by you · {attention.response?.meaning}</p>}
           <div className="participation-results">{rows.map((row,i) => <ParticipationResult key={`${row.sourceKey}:${row.atom.id}:${i}`} row={row} onInspect={inspectResult} disabled={disabled}/>)}</div>
           {!rows.length && <p>No matching references in this representation. This is not proof of mission-wide absence.</p>}
           <small>Core declarations · coverage UNKNOWN · assessment UNAVAILABLE</small>
@@ -238,7 +264,7 @@ export function InvestigationPanel({
           </div>
 
           <div ref={setAdviceHost}/>
-          <div className="investigation-scope">
+          <div className="investigation-scope" {...scopeMark}>
             <h3>Scope · explicitly selected declarations</h3>
             <p>
               Load a Scenario through the native Scenario view, then include
