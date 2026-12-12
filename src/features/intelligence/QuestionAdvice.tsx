@@ -138,7 +138,7 @@ export function QuestionAdvice({ session, population, q, evidence, controls, exp
       onApply={() => {
         const next = reviewedTransition(session, population, q, evidence, preview.id);
         if (next && current?.requestId === reply?.ticket.requestId && reply && controls.guard.current.accepts(reply.ticket)) {
-          apply(next); setReviewStatus(`Scope applied by you: ${q.scope.length} to ${next.scope.length} selected declarations. Admitted population unchanged.`);
+          apply(next); setReviewStatus(`Scope applied by you: ${q.scope.length} to ${next.scope.length} selected ${next.scope.length === 1 ? "declaration" : "declarations"}. Admitted population unchanged.`);
         } else setReviewStatus("Scope review rejected: the bindings changed. Review a current proposal again.");
         setReview(null);
       }}/>}

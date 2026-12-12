@@ -116,3 +116,15 @@ body[data-studio-capture="active"] .scenario-primary > .scenario-layout { overfl
 .scope-review-link, .scope-confirmation { color: var(--intelligent-accent); }
 .scope-confirmation { display: inline-block; margin-inline-start: 8px; }
 .scope-recommendation:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+.studio-wordmark img { object-fit: contain; flex: none; }
+:root .scenario-layout .scenario-engineering-canvas .engineering-node.is-selected {
+  outline: var(--selection-contour) solid #65b5ff;
+  outline-offset: 1px;
+}
+.native-selection-marker { position: absolute; right: 3px; bottom: 1px; color: #87c7ff; font-size: var(--selection-marker); line-height: 1; text-shadow: 0 1px 2px #07111b; pointer-events: none; }
+.scenario-engineering-canvas .react-flow__node:focus-visible { outline: 2px dashed var(--text-primary); outline-offset: 7px; }
+.scope-review-dialog header > button { align-self: flex-start; flex: none; width: 32px; height: 32px; padding: 0; }
+.scope-membership { display: block; width: fit-content; margin-bottom: 4px; font-size: 10px; font-weight: 650; color: var(--text-secondary); }
+.scope-membership[data-change="Removed"] { border-inline-start: 2px dashed currentColor; padding-inline-start: 5px; }
+.scope-membership[data-change="Retained"]::before { content: "✓ "; }

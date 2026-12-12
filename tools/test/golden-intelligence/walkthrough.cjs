@@ -65,7 +65,7 @@ const fs=require('node:fs');
  assert.equal(await page.locator('.engineering-node[data-attention]').evaluate(e=>getComputedStyle(e).animationName),'none');
  await btn('Engineering questions').click();
  assert.equal(await page.getByLabel('Anchor',{exact:true}).locator('option:checked').innerText(),'commands:payload.stop_acquisition');
- assert.ok((await page.locator('.investigation-bar').innerText()).includes('1 selected declarations'));
+ assert.ok((await page.locator('.investigation-bar').innerText()).includes('1 selected declaration'));
  console.log('PASS coordinated native result / atom-0004 / Inspector, bounded stagger, preserved camera, Scope and Anchor, exact Return and reduced motion');
  await btn('Close investigation').click();
  const chooseSource=async file=>{

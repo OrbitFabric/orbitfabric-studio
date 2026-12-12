@@ -21,7 +21,11 @@ export function ScopeReview({session, population, current, proposal, evidence, a
   }, []);
   const answer = evaluateInvestigation(session, population, {...current, ...proposal}, evidence);
   const nativeReady = answer.disposition === "AVAILABLE";
+  const count = (n: number) => n + (n === 1 ? " selected declaration" : " selected declarations");
+  const disposition = (key: string) => !proposal.scope.includes(key) ? "Removed" :
+    current.scope.includes(key) ? "Retained" : "Added";
   const declarationList = (keys: string[]) => <ul>{keys.map(key => <li key={key}>
+    <span className="scope-membership" data-change={disposition(key)}>{disposition(key)}</span>
     <strong>{population.get(key)?.declaration.scenario?.name ?? "Unavailable declaration"}</strong>
     <small>{population.get(key)?.declaration.source.scenarioSha256?.slice(0,12)}</small>
   </li>)}</ul>;
@@ -32,12 +36,12 @@ export function ScopeReview({session, population, current, proposal, evidence, a
       <button className="secondary-action" aria-label="Close Scope review" onClick={onCancel}>×</button></header>
     <p className="scope-review-summary">{current.scope.length} currently selected → {proposal.scope.length} proposed</p>
     <div className="scope-review-columns">
-      <section><h3>Current Scope</h3><p>{current.scope.length} selected declarations</p>{declarationList(current.scope)}</section>
-      <section className="scope-proposed"><h3>Proposed Scope</h3><p>{proposal.scope.length} selected declarations</p>{declarationList(proposal.scope)}</section>
+      <section><h3>Current Scope</h3><p>{count(current.scope.length)}</p>{declarationList(current.scope)}</section>
+      <section className="scope-proposed"><h3>Proposed Scope</h3><p>{count(proposal.scope.length)}</p>{declarationList(proposal.scope)}</section>
     </div>
     <section className="scope-rationale"><h3>Why this is eligible</h3>
-      <p>Ordered by local relevance. Readiness is checked against the current native bindings.</p>
-      <p><strong>{answer.disposition}</strong> · {population.size} admitted declarations, unchanged by this proposal.</p>
+      <p>Eligibility uses the current Anchor, declarations and available bindings.</p>
+      <p><strong>{answer.disposition}</strong> · {population.size} admitted {population.size === 1 ? "declaration" : "declarations"}, unchanged by this proposal.</p>
       {current.question === "participation" && <>
         <p>Exact Anchor: <strong>{current.anchor?.domain}:{current.anchor?.id}</strong></p>
         {answer.participation.length ? <ul>{answer.participation.map((row,i) => <li key={i}>
@@ -50,10 +54,10 @@ export function ScopeReview({session, population, current, proposal, evidence, a
       <p>Coverage UNKNOWN · assessment UNAVAILABLE.</p>
     </section>
     <details className="scope-source-details"><summary>Source details and available bindings</summary>
-      {proposal.scope.map((key,i) => {
+      {[...new Set([...proposal.scope, ...current.scope])].map((key,i) => {
         const observation = population.get(key), admitted = authority.declarations.find(d=>d.key===key);
         return <section key={key}>
-          <h3>{current.question === "compare" ? (i ? "Right operand" : "Left operand") : "Declared source"}</h3>
+          <h3>{current.question === "compare" && i < proposal.scope.length ? (i ? "Right operand" : "Left operand") : "Declared source"} · {disposition(key)}</h3>
           <p>{observation?.declaration.scenario?.name}</p>
           <dl><dt>Source file</dt><dd><code>{observation?.targetPath}</code></dd>
             <dt>Scenario identity</dt><dd><code>{observation?.declaration.scenario?.id}</code></dd>

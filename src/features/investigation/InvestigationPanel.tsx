@@ -159,7 +159,7 @@ export function InvestigationPanel({
           {q.anchor
             ? `${q.anchor.domain}:${q.anchor.id}`
             : "Choose a question or acquire an exact subject"}{" "}
-          · {q.scope.length} selected declarations
+          · {q.scope.length} selected {q.scope.length === 1 ? "declaration" : "declarations"}
           {confirmed && <small className="scope-confirmation">✓ Scope applied by you</small>}
         </span>
         <button
@@ -186,9 +186,9 @@ export function InvestigationPanel({
         scenarioSlice={scenarioSlice} host={adviceHost} contextualHost={scenarioSlice ? contextualHost : null} subject={subject} onCatalogue={() => setOpen(true)}/>}
       {scenarioSlice && resultHost && q.question === "participation" && answer.disposition === "AVAILABLE" && createPortal(
         <section {...dockMark} className="investigation-result-dock" aria-label="Investigation result">
-          <header><div><span className="eyebrow">Investigation result</span><strong>{rows.length} matching references · DECLARED</strong></div>
+          <header><div><span className="eyebrow">Investigation result</span><strong>{rows.length} matching {rows.length === 1 ? "reference" : "references"} · DECLARED</strong></div>
             <button className="secondary-action" onClick={() => setOpen(!open)}>{open ? "Hide investigation controls" : "Review investigation"}</button></header>
-          <p>Anchor <strong>{q.anchor?.domain}:{q.anchor?.id}</strong> · {q.scope.length} selected / {population.size} admitted declarations</p>
+          <p>Anchor <strong>{q.anchor?.domain}:{q.anchor?.id}</strong> · {q.scope.length} selected / {population.size} admitted {population.size === 1 ? "declaration" : "declarations"}</p>
           {confirmed && <p className="scope-confirmation" role="status">✓ Scope applied by you · {attention.response?.meaning}</p>}
           <div className="participation-results">{rows.map((row,i) => <ParticipationResult key={`${row.sourceKey}:${row.atom.id}:${i}`} row={row} onInspect={inspectResult} disabled={disabled}/>)}</div>
           {!rows.length && <p>No matching references in this representation. This is not proof of mission-wide absence.</p>}

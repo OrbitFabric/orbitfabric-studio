@@ -1,3 +1,4 @@
+import studioIconUrl from "../assets/app-icon.png";
 import { AttentionContext, useAttention } from "./features/attention/Attention";
 import { RepresentationFocus } from "./features/intelligence/representationFocus";
 import { useSignals } from "./features/intelligence/useSignals";
@@ -595,7 +596,7 @@ function App() {
     <AttentionContext.Provider value={attention}><RepresentationFocus.Provider value={state.view === "scenarios" ? null : focusIdentity}><PresentationMemory.Provider value={presentationMemory}><SourceInventoryProvider key={membershipKey} session={session}><main className="studio-shell">
       <header className="studio-topbar">
         <div className="mission-title-block">
-          <span className="studio-wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(-40 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(40 16 16)"/><circle cx="16" cy="16" r="3"/></svg>OrbitFabric Studio</span>
+          <span className="studio-wordmark"><img src={studioIconUrl} width={32} height={32} alt=""/>OrbitFabric Studio</span>
           <div className="mission-title">
             <strong>{mission?.name ?? "Mission"}</strong>
             <span>
