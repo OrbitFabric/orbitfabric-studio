@@ -1,6 +1,5 @@
 """Drive the compiled Studio WebKitGTK window over a localhost W3C WebDriver."""
 import argparse
-import base64
 import json
 import hashlib
 import os
@@ -71,7 +70,12 @@ try:
           if(button)button.click(); return !!button;""", label), label)
 
     def screenshot(name):
-        (args.output / (name + ".png")).write_bytes(base64.b64decode(command("GET", route + "/screenshot")))
+        # Read the mapped Xvfb window. WebKit's snapshot endpoint can stall
+        # on an idle frame while the WebDriver session remains responsive.
+        x, y, width, height = js("return [screenX,screenY,innerWidth,innerHeight]")
+        subprocess.run(["import", "-window", "root", "-crop",
+                        f"{width}x{height}+{x}+{y}", "+repage",
+                        str(args.output / (name + ".png"))], check=True, timeout=15)
 
     exists(".launcher-panel")
     # Seed only ordinary launcher preferences. All engineering reads use the production IPC.
@@ -191,6 +195,7 @@ try:
     click_button("Close investigation")
     click_button("Inspect atom")
     exists(".engineering-node.is-selected .native-selection-marker")
+    assert js("return JSON.parse(document.querySelector('.engineering-node.is-selected').dataset.inspectionIdentity).at(-1)==='atom-0030'")
     assert js("return document.querySelectorAll('.engineering-node').length===34")
     assert js("return document.querySelectorAll('[data-attention]').length===0")
     js("document.querySelector('.scenario-engineering-canvas').scrollIntoView({block:'center'})")

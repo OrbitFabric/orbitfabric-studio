@@ -235,8 +235,9 @@ jobs:
       - name: Golden compiled WebKitGTK walkthrough
         if: github.head_ref == 'studio/intelligent-responsive-golden-v1'
         run: |
+          set -o pipefail
           python -m pip install ./golden-core
-          sudo apt-get install -y webkit2gtk-driver xvfb
+          sudo apt-get install -y webkit2gtk-driver xvfb imagemagick
           mkdir -p .irg-desktop
           xvfb-run -a -s '-screen 0 1672x1000x24' dbus-run-session -- python tools/test/golden-intelligence/native-walkthrough.py \
             src-tauri/target/debug/orbitfabric-studio golden-reference .irg-desktop 2>&1 | tee .irg-desktop/walkthrough.txt
