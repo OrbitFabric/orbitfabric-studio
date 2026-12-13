@@ -1,0 +1,5 @@
+REFERENCE BUTTONS [ 'command · commands:payload.stop_acquisition' ]
+PASS contextual question explicit; Anchor empty; Scope empty; eight atoms; no pulse on native selection or neutral enable
+PASS coordinated native result / atom-0004 / Inspector, bounded stagger, preserved camera, Scope and Anchor, exact Return and reduced motion
+PASS two-to-one review, exact native match and source, Cancel, stale rejection, explicit Apply, population unchanged, unsupported refusal, investigation Return
+PASS assistance-off manual backlog atom-0030, compact keyboard Inspect, Escape, explicit read and persistent result

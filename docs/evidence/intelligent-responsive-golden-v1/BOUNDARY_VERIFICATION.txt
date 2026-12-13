@@ -1,0 +1,17 @@
+Boundary check against accepted IRS-G1 baseline 5cbc821521cd59743bd93ff7eedfa7b86fcd17e8
+Candidate 8124f63ee197d792184ccd04d1a6aff8dac82aa6
+
+UNCHANGED src/features/intelligence/ranking.ts 59881d4c27902623863b856bb0b2c13629f57ed3
+UNCHANGED src/features/intelligence/protocol.ts 648cc5c930b2937d1dae9ffbd2a194de1cee1876
+UNCHANGED src/features/intelligence/planner.ts 448a732208d43d5b0aae2c1b15993cd17e5a634c
+UNCHANGED src/features/intelligence/authority.ts 7234c7d0c4cca68040dad4393f61def9109ad06e
+UNCHANGED src/features/intelligence/useRanking.ts 49694bc07a876089752a77821915c58b6f46f5d0
+UNCHANGED src/features/intelligence/useSignals.ts 4b2beb6d85cb47a75b9daec7b018c617dad3d99e
+UNCHANGED src/features/intelligence/neuralGateway.ts 2bf748d1d93e21a4a42ce141a1f3e7d9ca35438b
+UNCHANGED src/features/intelligence/intelligence.worker.ts 11f0488b5d69092dbcd82bdabaf89c2b37641e1b
+UNCHANGED src/features/investigation/investigationModel.ts 0176d57aed386e8cbbd9eeb421e0a1e87416932e
+UNCHANGED src-tauri 0796c4bf8352e37cda11e6f8fbe5bab80e9dee6c
+
+All changes are confined to Studio presentation, its test harnesses and evidence.
+Core, adapters and Reference Mission are read-only pinned external inputs.
+No TECH-01 worker/CSP/deadline modification. No semantic evaluator or inference modification.

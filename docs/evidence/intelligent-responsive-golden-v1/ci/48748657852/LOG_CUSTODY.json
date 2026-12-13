@@ -1,0 +1,32 @@
+[
+  {
+    "file": "job-149858605642.txt.gz",
+    "decodedBytes": 307223,
+    "decodedSHA256": "063596efe6309a54cee271d992342d11a4e097af684dd0af10851cc4c0d507c8",
+    "gzipSHA256": "26d47d9ded8561a8cf20832d1566b052acd7c1022964fabe41cbb267595685fa"
+  },
+  {
+    "file": "job-149858605473.txt.gz",
+    "decodedBytes": 161307,
+    "decodedSHA256": "a8f0b0cb0aa0c8f751fdf984ebd395a7c0008f3982e2159dd4cb6c1bc4ba3a37",
+    "gzipSHA256": "fbbc54a23d59c13f74d3e3c200b9bb72cba2bf3e2c8e446611feab48e18f2d0a"
+  },
+  {
+    "file": "job-149858605718.txt.gz",
+    "decodedBytes": 157038,
+    "decodedSHA256": "345b223cb03cad8bfaacff8e744e45c625edb156ed6b9426e23f3f624088cf51",
+    "gzipSHA256": "d4a98ac903ef3ba37875e39c853cf78ca796a42f68c3b1e598d6e056cc9450af"
+  },
+  {
+    "file": "job-149858605143.txt.gz",
+    "decodedBytes": 193492,
+    "decodedSHA256": "d064fd819dd1e854e31c258bf81175ba188431ff052075d4fa4954ea94cd6f52",
+    "gzipSHA256": "4a1d8d0eee960ccf7a90758e2f249b40f3a2b60f61a784295edd56e87ae315fa"
+  },
+  {
+    "file": "job-149858605566.txt.gz",
+    "decodedBytes": 509919,
+    "decodedSHA256": "a030dae926bfd1374c6a4fad387f56bd5b6771e95bae469a07d1bd5dc776b356",
+    "gzipSHA256": "661060602b5747c3ce7330362e5fb361133a87a72a79cb4959c7dffdf0a88998"
+  }
+]

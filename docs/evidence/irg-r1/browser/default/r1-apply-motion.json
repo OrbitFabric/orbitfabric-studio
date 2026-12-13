@@ -1,0 +1,140 @@
+[
+  {
+    "elapsedMs": 0,
+    "surfaces": [
+      {
+        "surface": "bar",
+        "delay": "0.45s",
+        "name": "coordinated-wave",
+        "shadow": "none"
+      },
+      {
+        "surface": "scope",
+        "delay": "0s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.004) 0px 0px 0px 1.01003px inset, rgba(240, 199, 123, 0) 0px 0px 0.0601501px 0px inset"
+      },
+      {
+        "surface": "dock",
+        "delay": "0.9s",
+        "name": "coordinated-wave",
+        "shadow": "none"
+      }
+    ]
+  },
+  {
+    "elapsedMs": 500,
+    "surfaces": [
+      {
+        "surface": "bar",
+        "delay": "0.45s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.055) 0px 0px 0px 1.16864px inset, rgba(240, 199, 123, 0.02) 0px 0px 1.01183px 0px inset"
+      },
+      {
+        "surface": "scope",
+        "delay": "0s",
+        "name": "coordinated-wave",
+        "shadow": "rgb(244, 211, 150) 0px 0px 0px 4px inset, rgba(240, 199, 123, 0.333) 0px 0px 18px 0px inset"
+      },
+      {
+        "surface": "dock",
+        "delay": "0.9s",
+        "name": "coordinated-wave",
+        "shadow": "none"
+      }
+    ]
+  },
+  {
+    "elapsedMs": 951,
+    "surfaces": [
+      {
+        "surface": "bar",
+        "delay": "0.45s",
+        "name": "coordinated-wave",
+        "shadow": "rgb(244, 211, 150) 0px 0px 0px 4px inset, rgba(240, 199, 123, 0.333) 0px 0px 18px 0px inset"
+      },
+      {
+        "surface": "scope",
+        "delay": "0s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.827) 0px 0px 0px 3.48593px inset, rgba(240, 199, 123, 0.275) 0px 0px 14.9156px 0px inset"
+      },
+      {
+        "surface": "dock",
+        "delay": "0.9s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.055) 0px 0px 0px 1.16854px inset, rgba(240, 199, 123, 0.02) 0px 0px 1.01127px 0px inset"
+      }
+    ]
+  },
+  {
+    "elapsedMs": 2300,
+    "surfaces": [
+      {
+        "surface": "bar",
+        "delay": "0.45s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 1px inset"
+      },
+      {
+        "surface": "scope",
+        "delay": "0s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.91) 0px 0px 0px 3.7334px inset, rgba(240, 199, 123, 0.3) 0px 0px 16.4004px 0px inset"
+      },
+      {
+        "surface": "dock",
+        "delay": "0.9s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.016) 0px 0px 0px 1.0456px inset, rgba(240, 199, 123, 0.004) 0px 0px 0.273581px 0px inset"
+      }
+    ]
+  },
+  {
+    "elapsedMs": 3000,
+    "surfaces": [
+      {
+        "surface": "bar",
+        "delay": "0.45s",
+        "name": "coordinated-wave",
+        "shadow": "rgb(244, 211, 150) 0px 0px 0px 4px inset, rgba(240, 199, 123, 0.333) 0px 0px 18px 0px inset"
+      },
+      {
+        "surface": "scope",
+        "delay": "0s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.733) 0px 0px 0px 3.20544px inset, rgba(240, 199, 123, 0.243) 0px 0px 13.2326px 0px inset"
+      },
+      {
+        "surface": "dock",
+        "delay": "0.9s",
+        "name": "coordinated-wave",
+        "shadow": "rgba(244, 211, 150, 0.176) 0px 0px 0px 1.53044px inset, rgba(240, 199, 123, 0.06) 0px 0px 3.18261px 0px inset"
+      }
+    ]
+  },
+  {
+    "elapsedMs": 5100,
+    "surfaces": [
+      {
+        "surface": "bar",
+        "delay": "0s",
+        "name": "none",
+        "shadow": "none"
+      },
+      {
+        "surface": "scope",
+        "delay": "0s",
+        "name": "none",
+        "shadow": "none"
+      },
+      {
+        "surface": "dock",
+        "delay": "0s",
+        "name": "none",
+        "shadow": "none"
+      }
+    ]
+  }
+]

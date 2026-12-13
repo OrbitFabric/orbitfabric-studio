@@ -1,0 +1,18 @@
+{
+  "operation": "scenario-declaration",
+  "executable": "orbitfabric",
+  "args": [
+    "export",
+    "scenario-declaration",
+    "/home/runner/work/orbitfabric-studio/orbitfabric-studio/.sp2-acceptance/native/invalid-scenario.yaml",
+    "--json",
+    "/tmp/orbitfabric-studio/core/9636/sp2-r1-9636/scenario_declaration.json"
+  ],
+  "exitCode": 1,
+  "processCompleted": true,
+  "timedOut": false,
+  "stdout": "OrbitFabric Scenario Declaration Export 1.3.0\n\nFindings:\n  ERROR OF-SCN-001 scenario.yaml payload_stop_acquisition_verification scenario command references unknown command 'payload.nonexistent_sp2_fixture' Suggestion: Use a command defined in commands.yaml.\nStatus: candidate\nJSON report written to: /tmp/orbitfabric-studio/core/9636/sp2-r1-9636/scenario_declaration.json\n\nResult: FAILED\n",
+  "stderr": "",
+  "reportPath": "/tmp/orbitfabric-studio/core/9636/sp2-r1-9636/scenario_declaration.json",
+  "reportText": "{\n  \"atom_count\": null,\n  \"atoms\": null,\n  \"boundaries\": {\n    \"contains_complete_atom_accounting\": true,\n    \"contains_declared_scenario\": true,\n    \"contains_ground_behavior\": false,\n    \"contains_plugin_api\": false,\n    \"contains_runtime_behavior\": false,\n    \"contains_simulation_evidence\": false,\n    \"contains_structured_diagnostics\": true,\n    \"contains_studio_api\": false,\n    \"contains_target_projection\": false,\n    \"contains_yaml_ast\": false,\n    \"core_derived_report\": true,\n    \"read_only\": true,\n    \"source_of_truth\": \"scenario_yaml\"\n  },\n  \"declaration_version\": \"0.1-candidate\",\n  \"diagnostics\": [\n    {\n      \"code\": \"OF-SCN-001\",\n      \"domain\": \"scenario\",\n      \"file\": \"scenario.yaml\",\n      \"message\": \"scenario command references unknown command 'payload.nonexistent_sp2_fixture'\",\n      \"object_id\": \"payload_stop_acquisition_verification\",\n      \"severity\": \"ERROR\",\n      \"suggestion\": \"Use a command defined in commands.yaml.\"\n    }\n  ],\n  \"kind\": \"orbitfabric.scenario_declaration\",\n  \"mission\": null,\n  \"orbitfabric_version\": \"1.3.0\",\n  \"result\": \"failed\",\n  \"scenario\": null,\n  \"source\": {\n    \"scenario_sha256\": \"c94c095b5490e2109931fe6b466869837deee4e11d81b9876a6f5a67be204a71\"\n  }\n}\n"
+}
