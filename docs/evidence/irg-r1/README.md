@@ -18,7 +18,7 @@ Use the [original sealed dossier](../intelligent-responsive-golden-v1/README.md)
 
 **IRG-R1 automated qualification PASS. Second NewMac acceptance pending. MERGE_HOLD.**
 
-[Qualified candidate CI 49137480024](https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/49137480024) passed all five jobs. The [PR 367 handoff](https://github.com/OrbitFabric/orbitfabric-studio/pull/367) records the final evidence commit, its tree and its own CI result. The immutable product pin below also reproduces the application after the dossier is added.
+[Qualified candidate CI 49137480024](https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/49137480024) passed all five jobs. The [PR 367 handoff](https://github.com/OrbitFabric/orbitfabric-studio/pull/367) records the final evidence commit, its tree and its own CI result. The immutable product pin below reproduces the same application. PRODUCT_SHA256 covers the final delivery, including the synchronized browser driver.
 
 The compiled Golden walkthrough used production Tauri IPC and pinned local Core on WebKitGTK at 1280×820. GitHub built its temporary PR integration commit `99de85cfed0af6758d2006135bd373ff0ce71ced`. Its complete tree equals the qualified branch tree. The mapped desktop screenshots show the off-camera cue, explicit reveal, Scope cards, review, two coordinated responses and the final dense selection. [Native PASS record](native/walkthrough.txt) · [Binary digest and provenance](native/provenance.json) · [Frame-by-frame review](MOTION.md).
 
@@ -62,3 +62,7 @@ The open configuration can cover part of the dock at narrower sizes. The context
 ### Superseded native run
 
 [Run 49136479619](https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/49136479619) at f2cd03d reported five successes. Its WebKit screenshot request timed out at the last Apply sample before the backlog walkthrough. The pipeline returned the exit code of tee. We rejected that native result after reading the [original diagnostic](ci/superseded-native-timeout.txt.gz). The Golden qualification step now uses pipefail and captures the mapped Xvfb window independently of WebDriver's screenshot endpoint. The native driver additionally asserts the exact backlog atom ID. Product and browser code are byte-identical across this qualification correction.
+
+### Compact keyboard driver correction
+
+[Delivery run 49139029611](https://github.com/OrbitFabric/orbitfabric-studio/actions/runs/49139029611/job/151159393303) on d6f7d0d passed compiled Golden and failed the compact Chromium check. After a viewport resize, the test checked for the reader before the media-query transition had completed. The actual dialog still showed the previous command. The final driver waits for Return to context, compact layout and the focus restoration frame. It verifies keyboard focus on Inspect before pressing Enter, then requires the exact backlog atom. Product source and captured candidate evidence retain their original pins. See the final delivery run in PR 367 for the synchronized keyboard gate.

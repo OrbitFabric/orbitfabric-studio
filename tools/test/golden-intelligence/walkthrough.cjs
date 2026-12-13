@@ -149,9 +149,15 @@ const {inspectOutsideCamera,scopeConfirmation,denseSelection}=require('./refinem
  await btn('Close investigation').click();
  await denseSelection(page,output);
  await page.setViewportSize({width:640,height:800});
- if(await btn('Return to context').isVisible()) await btn('Return to context').click();
+ // The compact media-query render opens the current subject's reader.
+ // Wait for that transition and its scheduled focus restoration before Inspect.
+ await btn('Return to context').click();
+ await page.locator('.experience-inspector.is-compact').waitFor();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
  const inspect=page.locator('.participation-result').getByRole('button',{name:'Inspect atom',exact:true});
- await inspect.focus();await page.keyboard.press('Enter');
+ await inspect.focus();
+ assert.equal(await inspect.evaluate(button=>document.activeElement===button),true);
+ await page.keyboard.press('Enter');
  assert.equal(await page.locator('.experience-inspector').getAttribute('role'),'dialog');
  assert.ok((await page.locator('.experience-inspector').innerText()).includes('atom-0030'));
  await page.screenshot({path:output+'/v4-compact-inspector.png'});
