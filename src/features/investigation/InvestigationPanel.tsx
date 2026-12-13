@@ -160,7 +160,7 @@ export function InvestigationPanel({
             ? `${q.anchor.domain}:${q.anchor.id}`
             : "Choose a question or acquire an exact subject"}{" "}
           · {q.scope.length} selected {q.scope.length === 1 ? "declaration" : "declarations"}
-          {confirmed && <small className="scope-confirmation">✓ Scope applied by you</small>}
+          {confirmed && <small className="scope-confirmation">✓ Scope applied by you · {attention.response?.meaning}</small>}
         </span>
         <button
           className="secondary-action"

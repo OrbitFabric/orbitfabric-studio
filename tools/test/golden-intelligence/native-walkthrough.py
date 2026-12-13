@@ -126,6 +126,27 @@ try:
     assert js("return document.querySelector('.react-flow__viewport').getAttribute('style')")==camera
     click_button("Return to previous subject")
     assert js("return document.querySelector('.experience-inspector').textContent.includes('payload.stop_acquisition')")
+    # Pan with native pointer actions and inspect again from the persistent dock.
+    coords = js("""const c=document.querySelector('.scenario-engineering-canvas .react-flow');
+        c.scrollIntoView({block:'center'});const r=c.getBoundingClientRect();
+        return [Math.round(r.left+8),Math.round(r.top+35),Math.round(r.right-24)];""")
+    x, y, end_x = coords
+    command("POST", route+"/actions", {"actions":[{"type":"pointer","id":"mouse",
+        "parameters":{"pointerType":"mouse"},"actions":[
+        {"type":"pointerMove","x":x,"y":y,"duration":0},
+        {"type":"pointerDown","button":0},
+        {"type":"pointerMove","x":end_x,"y":y,"duration":450},
+        {"type":"pointerUp","button":0}]}]})
+    panned = js("return document.querySelector('.react-flow__viewport').getAttribute('style')")
+    assert panned != camera
+    click_button("Inspect atom")
+    exists(".viewport-cue button")
+    assert js("return document.querySelector('.react-flow__viewport').getAttribute('style')")==panned
+    screenshot("native-outside-camera")
+    click_button("Show atom-0004 in graph")
+    exists('.engineering-node[data-reveal-wave="true"]')
+    screenshot("native-reveal")
+    click_button("Return to previous subject")
     choose_source("delayed_sband_downlink_backlog_pending.yaml")
     click_button("Engineering questions")
     click_button("Include loaded declaration")
@@ -138,6 +159,7 @@ try:
         js("""[...document.querySelectorAll('.scope-recommendation')].find(b=>
           b.textContent.includes('Payload stop acquisition verification')&&!b.textContent.includes(' + ')).click();""")
         exists(".scope-review-dialog[open]")
+    js("document.querySelector('.scope-recommendation').scrollIntoView({block:'center'})")
     screenshot("native-recommendations")
     review_r1()
     assert js("return document.querySelector('.scope-review-summary').textContent.includes('2 currently selected')")
@@ -150,9 +172,32 @@ try:
     click_button("Apply reviewed Scope")
     assert js("return document.querySelector('.investigation-result-dock').textContent.includes('1 selected / 2 admitted')")
     exists('.investigation-result-dock[data-attention="confirmation"]')
-    screenshot("native-applied")
+    for i,delay in enumerate([0,.45,.45,1.1,.45,.45,2.1]):
+        time.sleep(delay)
+        screenshot("native-apply-frame-"+str(i))
+    assert js("return document.querySelectorAll('[data-attention-moving]').length===0")
     select("Question", "execution")
     assert js("return document.querySelector('.answer-boundary').textContent.includes('UNSUPPORTED')")
+    select("Question","participation")
+    js("document.querySelector('.intelligence-toggle input').click()")
+    click_button("Close investigation")
+    choose_source("delayed_sband_downlink_backlog_pending.yaml")
+    click_button("Engineering questions")
+    click_button("Include loaded declaration")
+    js("""const a=document.querySelector('select[aria-label="Anchor"]');
+        a.value=[...a.options].find(o=>o.textContent==='data_products:radiation_histogram').value;
+        a.dispatchEvent(new Event('change',{bubbles:true}));""")
+    select("Representation","all")
+    click_button("Close investigation")
+    click_button("Inspect atom")
+    exists(".engineering-node.is-selected .native-selection-marker")
+    assert js("return document.querySelectorAll('.engineering-node').length===34")
+    assert js("return document.querySelectorAll('[data-attention]').length===0")
+    js("document.querySelector('.scenario-engineering-canvas').scrollIntoView({block:'center'})")
+    screenshot("native-backlog-overview")
+    click_button("Show inspected atom")
+    screenshot("native-backlog-detail")
+    print("PASS off-camera inspect/reveal, two waves, Scope recommendations, reviewed Apply feedback, dense backlog ordinary selection")
     print("PASS compiled Golden Tauri: real Core 1.4 and Reference Mission, G01/G02, exact participation, coordinated bounded animation, unchanged camera/eight atoms, Return, G04 two-to-one, Cancel/Apply, unchanged population, unsupported execution")
     print("Viewport:",js("return {width:innerWidth,height:innerHeight}"))
     print("Core:", shutil.which("orbitfabric"))

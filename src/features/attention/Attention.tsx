@@ -20,7 +20,7 @@ export function useAttention(context: object, enabled: boolean) {
     const timer = setTimeout(() => setMoving(false), response?.kind === "suggestion" ? 2200 : 4900);
     return () => clearTimeout(timer);
   }, [response, moving]);
-  const cancel = useCallback(() => { setResponse(null); setMoving(false); }, []);
+  const cancel = useCallback(() => { gate.current.dismiss(); setResponse(null); setMoving(false); }, []);
   const current = enabled && response?.revision === ticket.revision ? response : null;
   return useMemo(() => ({ response: current, moving: !!current && moving, present, cancel, replayReveal }), [current, moving, present, cancel, replayReveal]);
 }

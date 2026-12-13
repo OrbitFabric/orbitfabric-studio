@@ -12,6 +12,11 @@ export class AttentionGate {
   private revision = 0;
   private serial = 0;
   private last = "";
+  private lastKind: AttentionKind | null = null;
+  dismiss() {
+    this.serial++;
+    if (this.lastKind === "confirmation") this.last = "";
+  }
   enter(context: object, enabled: boolean): AttentionTicket {
     if (context !== this.context || enabled !== this.enabled) {
       this.context = context; this.enabled = enabled; this.revision++; this.last = "";
@@ -31,6 +36,7 @@ export class AttentionGate {
     const fingerprint = JSON.stringify([event.kind, event.identity, event.meaning]);
     if (fingerprint === this.last) return null;
     this.last = fingerprint;
+    this.lastKind = event.kind;
     return { ...event, serial: ++this.serial, revision: this.revision };
   }
 }
