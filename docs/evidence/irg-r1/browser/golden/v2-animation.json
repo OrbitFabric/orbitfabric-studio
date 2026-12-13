@@ -1,0 +1,184 @@
+[
+  [
+    {
+      "surface": "result",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "graph",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.45s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "inspector",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.9s",
+      "duration": "2s",
+      "iterations": "2"
+    }
+  ],
+  [
+    {
+      "surface": "result",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "graph",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.45s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "inspector",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.9s",
+      "duration": "2s",
+      "iterations": "2"
+    }
+  ],
+  [
+    {
+      "surface": "result",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "graph",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.45s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "inspector",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.9s",
+      "duration": "2s",
+      "iterations": "2"
+    }
+  ],
+  [
+    {
+      "surface": "result",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "graph",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.45s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "inspector",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.9s",
+      "duration": "2s",
+      "iterations": "2"
+    }
+  ],
+  [
+    {
+      "surface": "result",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "graph",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.45s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "inspector",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.9s",
+      "duration": "2s",
+      "iterations": "2"
+    }
+  ],
+  [
+    {
+      "surface": "result",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "graph",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.45s",
+      "duration": "2s",
+      "iterations": "2"
+    },
+    {
+      "surface": "inspector",
+      "moving": "true",
+      "animation": "coordinated-wave",
+      "delay": "0.9s",
+      "duration": "2s",
+      "iterations": "2"
+    }
+  ],
+  [
+    {
+      "surface": "result",
+      "moving": null,
+      "animation": "none",
+      "delay": "0s",
+      "duration": "0s",
+      "iterations": "1"
+    },
+    {
+      "surface": "graph",
+      "moving": null,
+      "animation": "none",
+      "delay": "0s",
+      "duration": "0s",
+      "iterations": "1"
+    },
+    {
+      "surface": "inspector",
+      "moving": null,
+      "animation": "none",
+      "delay": "0s",
+      "duration": "0s",
+      "iterations": "1"
+    }
+  ]
+]

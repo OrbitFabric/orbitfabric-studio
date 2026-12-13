@@ -1,0 +1,20 @@
+{
+  "reduced": true,
+  "surfaces": [
+    {
+      "surface": "result",
+      "identity": "inspection",
+      "animation": "none"
+    },
+    {
+      "surface": "graph",
+      "identity": "inspection",
+      "animation": "none"
+    },
+    {
+      "surface": "inspector",
+      "identity": "inspection",
+      "animation": "none"
+    }
+  ]
+}

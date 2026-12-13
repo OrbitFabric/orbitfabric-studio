@@ -1,0 +1,7 @@
+{
+  "studioCommit": "99de85cfed0af6758d2006135bd373ff0ce71ced",
+  "studioTree": "f3cdb313a6d6cd4179561785ce522cdc32618c01",
+  "referenceCommit": "e8f4a392e0bc3075df1ea3b00b842ba6b9e6e5ca",
+  "binarySha256": "4445313fecc3e2f4031642e6b1b44636b77ab49125647b9315eb5b6f19e7da60",
+  "transport": "compiled Tauri, production IPC, local Core, WebKitGTK"
+}
