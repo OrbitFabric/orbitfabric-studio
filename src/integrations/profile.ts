@@ -1,5 +1,4 @@
-import Ajv2020 from "ajv/dist/2020.js";
-import type { AnySchema } from "ajv";
+import { validators } from "./generated";
 import { parseDocument } from "yaml";
 import type {
   IntegrationPackageDescriptor,
@@ -81,6 +80,23 @@ export function validateProjectionProfile(
   if (schemaRead.sha256Matches !== true) {
     errors.push("Published Profile schema does not match its manifest SHA-256.");
   }
+  let selected: IntegrationProfileSchema;
+  try {
+    selected = selectProfileSchema(descriptor, profile.identity.schemaVersion);
+  } catch (error) {
+    return { valid: false, status: "schema unavailable", errors: [String(error)] };
+  }
+  if (schemaRead.sha256 !== selected.sha256.toLowerCase() && schemaRead.sha256Matches === true) {
+    errors.push("Schema SHA-256 differs from the selected declaration.");
+  }
+  if (errors.length) return { valid: false, status: "integrity error", errors };
+
+  const validate = validators.get(schemaRead.sha256);
+  if (selected.format !== "json-schema-2020-12" || !validate) {
+    return { valid: false, status: "unsupported schema", errors: [
+      `No offline validator for ${selected.format} SHA-256 ${schemaRead.sha256}.`,
+    ] };
+  }
   if (profile.identity.kind !== "orbitfabric.projection_profile") {
     errors.push(`Unsupported Profile kind: ${profile.identity.kind}.`);
   }
@@ -92,43 +108,19 @@ export function validateProjectionProfile(
       `Profile integration.id ${profile.identity.integrationId} does not match package ${descriptor.integrationId}.`,
     );
   }
-  const selected = selectProfileSchema(descriptor, profile.identity.schemaVersion);
-  if (selected.format !== "json-schema-2020-12") {
-    errors.push(`Unsupported Profile schema format: ${selected.format}.`);
-  }
-
-  if (errors.length === 0) {
-    let schema: AnySchema;
-    try {
-      schema = JSON.parse(schemaRead.text) as AnySchema;
-    } catch (error) {
-      errors.push(`Published Profile schema is not valid JSON: ${String(error)}`);
-      return { valid: false, errors };
-    }
-
-    try {
-      // Keep AJV strict checks enabled, but do not impose its optional strictTypes
-      // or strictRequired authoring conventions on package-owned Draft 2020-12
-      // schemas. A valid schema may apply properties or required in a composed
-      // subschema while defining the corresponding object shape at its parent.
-      const ajv = new Ajv2020({
-        allErrors: true,
-        strict: true,
-        strictTypes: false,
-        strictRequired: false,
-      });
-      const validate = ajv.compile(schema);
-      if (!validate(profile.value)) {
-        for (const error of validate.errors ?? []) {
-          errors.push(`${error.instancePath || "/"} ${error.message ?? "is invalid"}`);
-        }
+  try {
+    const accepted = validate(profile.value);
+    if (accepted === false && validate.errors?.length) {
+      for (const error of validate.errors) {
+        errors.push(`${error.instancePath || "/"} ${error.message ?? "is invalid"}`);
       }
-    } catch (error) {
-      errors.push(`Published Profile schema cannot be compiled offline: ${String(error)}`);
+    } else if (accepted !== true) {
+      throw new Error("No synchronous validation verdict with diagnostics.");
     }
+  } catch (error) {
+    return { valid: false, status: "validator error", errors: [`Offline validator failed: ${String(error)}`] };
   }
-
-  return { valid: errors.length === 0, errors };
+  return { valid: !errors.length, status: errors.length ? "invalid" : "valid", errors };
 }
 
 export function assessProfileFreshness(

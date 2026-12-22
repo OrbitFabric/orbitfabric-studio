@@ -73,7 +73,6 @@ export type IntegrationPackageDescriptor = {
 
 export type IntegrationTextDigestRead = {
   path: string;
-  text: string;
   sha256: string;
   contained: boolean | null;
   sha256Matches: boolean | null;
@@ -96,6 +95,7 @@ export type IntegrationProfileDocument = {
 };
 
 export type IntegrationProfileValidation = {
+  status: "valid" | "invalid" | "integrity error" | "unsupported schema" | "schema unavailable" | "validator error";
   valid: boolean;
   errors: string[];
 };

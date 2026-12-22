@@ -5,6 +5,9 @@
   "type": "module",
   "description": "Local-first engineering workbench for seeing and understanding OrbitFabric missions.",
   "scripts": {
+    "predev": "node tools/profile-schemas/generate.mjs",
+    "prebuild": "node tools/profile-schemas/generate.mjs",
+    "pretest:logic": "node tools/profile-schemas/generate.mjs",
     "dev": "vite",
     "build": "tsc && vite build",
     "test:logic": "node tools/test/run-studio-logic-tests.mjs",

@@ -160,6 +160,42 @@ fn check_artifact(
     })
 }
 
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", content = "message")]
+pub enum SchemaFailure {
+    Missing(String),
+    Integrity(String),
+    Infrastructure(String),
+}
+
+#[tauri::command]
+pub fn profile_schema_digest(
+    manifest_path: String,
+    schema_path: String,
+) -> Result<String, SchemaFailure> {
+    use SchemaFailure::*;
+    let manifest = canonicalize_existing_file(&manifest_path, "Package manifest")
+        .map_err(Infrastructure)?;
+    let root = manifest.parent().ok_or_else(|| Infrastructure("Missing package root".into()))?;
+    let relative = schema_path.replace('\\', "/");
+    if !portable_relative_path(&relative) || relative.contains(':') {
+        return Err(Integrity("Profile schema must remain package-relative".into()));
+    }
+    let path = root.join(relative).canonicalize().map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => Missing(format!("Missing Profile schema: {error}")),
+        _ => Infrastructure(format!("Cannot resolve Profile schema: {error}")),
+    })?;
+    if !path.starts_with(root) {
+        return Err(Integrity("Profile schema resolves outside package root".into()));
+    }
+    if !path.is_file() {
+        return Err(Missing("Profile schema is not a regular file".into()));
+    }
+    let bytes = fs::read(path)
+        .map_err(|error| Infrastructure(format!("Cannot read Profile schema: {error}")))?;
+    Ok(sha256_hex(&bytes))
+}
+
 fn portable_relative_path(value: &str) -> bool {
     if value.trim().is_empty() {
         return false;
@@ -308,6 +344,25 @@ mod tests {
         ));
         fs::create_dir_all(&path).expect("test temp directory should be created");
         path
+    }
+
+    #[test]
+    fn profile_schema_uses_exact_bytes_and_canonical_package_boundary() {
+        let root = temp_dir("schema");
+        let manifest = root.join("manifest.json");
+        fs::write(&manifest, "{}").unwrap();
+        let digest = |path: &str| profile_schema_digest(display_path(&manifest), path.into());
+        assert!(matches!(digest("missing"), Err(SchemaFailure::Missing(_))));
+        assert!(matches!(digest("../file"), Err(SchemaFailure::Integrity(_))));
+        fs::write(root.join("schema"), b"{}\r\n").unwrap();
+        assert_eq!(digest("schema").unwrap(), sha256_hex(b"{}\r\n"));
+        assert_ne!(digest("schema").unwrap(), sha256_hex(b"{}\n"));
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.parent().unwrap(), root.join("outside")).unwrap();
+            assert!(matches!(digest("outside"), Err(SchemaFailure::Integrity(_))));
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

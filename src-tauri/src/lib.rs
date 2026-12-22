@@ -754,6 +754,7 @@ pub fn run() {
             adapter_lifecycle::run_core_adapter_catalog_select,
             clear_core_request_temp,
             integrations::read_integration_package_manifest,
+            integrations::profile_schema_digest,
             integrations::read_integration_result_bundle,
             integration_files::read_integration_text_file,
             source_inventory::scenario_source_root,
