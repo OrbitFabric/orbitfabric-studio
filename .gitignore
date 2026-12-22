@@ -67,3 +67,4 @@ temp/
 *.AppImage
 *.exe
 *.msi
+/src/integrations/generated/

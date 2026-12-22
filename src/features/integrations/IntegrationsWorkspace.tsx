@@ -1,7 +1,7 @@
 import { readLocalReference } from '../experience/sourceRequests';
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import type { DisplayFamily } from "../presentation/familyMarkers";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import { TauriCoreGateway } from "../../core/TauriCoreGateway";
@@ -97,6 +97,7 @@ export function IntegrationsWorkspace({
   const [inputSet, setInputSet] = useState<CoreIntegrationInputSet | null>(null);
   const [inputManifestPath, setInputManifestPath] = useState<string | null>(null);
   const [compatibility, setCompatibility] = useState<IntegrationCompatibility | null>(null);
+  const profileRequest = useRef(0);
   const [profile, setProfile] = useState<ProfileState | null>(null);
   const [authorization, setAuthorization] = useState<IntegrationExecutionAuthorization | null>(null);
   const [operationId, setOperationId] = useState<string>("");
@@ -136,6 +137,7 @@ export function IntegrationsWorkspace({
     setInputSet(null);
     setInputManifestPath(null);
     setCompatibility(null);
+    profileRequest.current++;
     setProfile(null);
     setResultState(null);
     if (!descriptor) {
@@ -147,18 +149,22 @@ export function IntegrationsWorkspace({
     setOutputDir(readAssociation(OUTPUT_ASSOCIATIONS_KEY, descriptor.integrationId) ?? "");
     void loadAssociatedProfile(descriptor);
     void loadAssociatedResult(descriptor);
+    return () => { profileRequest.current++; };
     // Descriptor identity is the state-reset boundary; package loading is explicit and finite.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPath, descriptor?.adapterId, descriptor?.adapterVersion]);
+  }, [selectedPath, descriptor]);
 
   async function loadAssociatedProfile(packageDescriptor: IntegrationPackageDescriptor) {
     const path = readAssociation(PROFILE_ASSOCIATIONS_KEY, packageDescriptor.integrationId);
     if (!path) {
       return;
     }
+    const request = profileRequest.current;
     try {
-      setProfile(await readAndValidateProfile(packageDescriptor, path));
+      const loaded = await readAndValidateProfile(packageDescriptor, path);
+      if (request === profileRequest.current) setProfile(loaded);
     } catch (loadError) {
+      if (request !== profileRequest.current) return;
       setError(`Associated Profile could not be loaded: ${errorMessage(loadError)}`);
     }
   }
@@ -251,6 +257,7 @@ export function IntegrationsWorkspace({
     if (!descriptor) {
       return;
     }
+    const selection = profileRequest.current;
     const path = await open({
       multiple: false,
       directory: false,
@@ -260,13 +267,19 @@ export function IntegrationsWorkspace({
     if (typeof path !== "string") {
       return;
     }
+    if (selection !== profileRequest.current) return;
+    const request = ++profileRequest.current;
+    setProfile(null);
+    setAuthorization(null);
     setBusy("profile");
     setError(null);
     try {
       const loaded = await readAndValidateProfile(descriptor, path);
+      if (request !== profileRequest.current) return;
       setProfile(loaded);
       writeAssociation(PROFILE_ASSOCIATIONS_KEY, descriptor.integrationId, loaded.document.path);
     } catch (profileError) {
+      if (request !== profileRequest.current) return;
       setProfile(null);
       setError(`Projection Profile could not be associated: ${errorMessage(profileError)}`);
     } finally {
@@ -291,19 +304,28 @@ export function IntegrationsWorkspace({
   }
 
   function authorizeExecution() {
-    if (!descriptor) {
+    if (!descriptor || !profile?.validation.valid || busy) {
       return;
     }
     setAuthorization(createExecutionAuthorization(descriptor));
   }
 
   async function runOperation() {
-    if (!descriptor || !authorization || !inputManifestPath || !profile || !outputDir || !operationId) {
+    if (!canRun || !descriptor || !authorization || !inputManifestPath || !profile || !outputDir || !operationId) {
       return;
     }
     setBusy("execution");
     setError(null);
     try {
+      const request = profileRequest.current;
+      const current = await readAndValidateProfile(descriptor, profile.document.path);
+      if (request !== profileRequest.current) return;
+      if (!current.validation.valid || current.document.sha256 !== profile.document.sha256) {
+        setProfile(current);
+        setAuthorization(null);
+        setError("Profile or schema changed. Review validation before authorizing again.");
+        return;
+      }
       const execution = await executeIntegrationAdapter(
         integrationGateway,
         descriptor,
@@ -339,6 +361,7 @@ export function IntegrationsWorkspace({
         setError(execution.assessment.issues.map((item) => item.message).join("\n"));
       }
     } catch (runError) {
+      setAuthorization(null);
       setError(`Integration operation could not be executed: ${errorMessage(runError)}`);
     } finally {
       setBusy(null);
@@ -352,14 +375,24 @@ export function IntegrationsWorkspace({
     const read = await integrationGateway.readTextFile(path);
     const sha256 = await sha256Utf8(read.text);
     const document = parseProjectionProfile(read.path, sha256, read.text);
-    const schema = selectProfileSchema(packageDescriptor, document.identity.schemaVersion);
-    const schemaRead = await integrationGateway.readPackageProfileSchema(
-      packageDescriptor.manifestPath,
-      schema.path,
-      schema.sha256,
-    );
-    const validation = validateProjectionProfile(packageDescriptor, schemaRead, document);
-    return { document, validation };
+    let schema;
+    try {
+      schema = selectProfileSchema(packageDescriptor, document.identity.schemaVersion);
+    } catch (error) {
+      return { document, validation: { valid: false, status: "schema unavailable", errors: [errorMessage(error)] } };
+    }
+    try {
+      const schemaRead = await integrationGateway.readPackageProfileSchema(
+        packageDescriptor.manifestPath, schema.path, schema.sha256,
+      );
+      return { document, validation: validateProjectionProfile(packageDescriptor, schemaRead, document) };
+    } catch (error) {
+      const failure = error as { status?: string; message?: string } | null;
+      const status = failure?.status === "Integrity" ? "integrity error"
+        : failure?.status === "Missing" ? "schema unavailable" : "validator error";
+      const message = failure?.message ?? errorMessage(error);
+      return { document, validation: { valid: false, status, errors: [message] } };
+    }
   }
 
   const result = resultState?.result ?? null;
@@ -463,7 +496,7 @@ export function IntegrationsWorkspace({
           <section className="integration-card">
             <CardTitle
               title="Projection Profile"
-              status={profile ? profile.validation.valid ? "schema valid" : "invalid" : "not associated"}
+              status={profile ? profile.validation.valid ? "schema valid" : profile.validation.status : "not associated"}
             />
             <div className="integration-row">
               <button className="secondary-action" type="button" onClick={chooseProfile} disabled={busy !== null}>
@@ -502,6 +535,7 @@ export function IntegrationsWorkspace({
               <button
                 className={authorization ? "secondary-action" : "primary-action"}
                 type="button"
+                disabled={!profile?.validation.valid || busy !== null}
                 onClick={authorizeExecution}
               >
                 {authorization ? "Execution authorized" : "Authorize adapter execution"}
@@ -601,10 +635,10 @@ function ProfileFacts({ profile }: { profile: ProfileState }) {
       <Fact label="Envelope" value={profile.document.identity.profileVersion} />
       <Fact label="Schema" value={profile.document.identity.schemaVersion} />
       <Fact label="Fingerprint" value={shortSha(profile.document.sha256)} />
-      <Fact label="Validation" value={profile.validation.valid ? "valid" : "invalid"} />
+      <Fact label="Validation" value={profile.validation.status} />
       {!profile.validation.valid ? (
         <div className="integration-reason wide">
-          {profile.validation.errors.map((item) => <span key={item}>{item}</span>)}
+          {profile.validation.errors.map((item, index) => <span key={index}>{item}</span>)}
         </div>
       ) : null}
     </div>

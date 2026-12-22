@@ -116,7 +116,9 @@ function resultWithProfileSha(sha256) {
 async function validateWithSchema(schemaText) {
   const sha = await sha256Utf8(PROFILE);
   const profile = parseProjectionProfile("/tmp/profile.yaml", sha, PROFILE);
-  return validateProjectionProfile(descriptor(), {
+  const pkg = descriptor();
+  pkg.profileSchemas[0].sha256 = await sha256Utf8(schemaText);
+  return validateProjectionProfile(pkg, {
     path: "/tmp/package/schemas/profile.json",
     text: schemaText,
     sha256: await sha256Utf8(schemaText),
@@ -143,7 +145,7 @@ async function validateRealFprimeProfile(profileText = FPRIME_PROFILE) {
 }
 
 test("parses YAML 1.2 Profile and validates it with the package JSON Schema", async () => {
-  const validation = await validateWithSchema(SCHEMA);
+  const validation = await validateRealFprimeProfile();
   assert.equal(validation.valid, true, validation.errors.join("\n"));
 
   const sha = await sha256Utf8(PROFILE);
@@ -151,9 +153,12 @@ test("parses YAML 1.2 Profile and validates it with the package JSON Schema", as
   assert.equal(profile.identity.integrationId, "example-integration");
 });
 
-test("accepts Draft 2020-12 composed schemas without imposing AJV strictTypes authoring style", async () => {
-  const validation = await validateWithSchema(COMPOSED_SCHEMA);
-  assert.equal(validation.valid, true, validation.errors.join("\n"));
+test("unregistered Draft 2020-12 schemas fail closed even with matching digests", async () => {
+  for (const schema of [SCHEMA, COMPOSED_SCHEMA, JSON.stringify({ $ref: "https://example.invalid/" })]) {
+    const validation = await validateWithSchema(schema);
+    assert.equal(validation.valid, false);
+    assert.equal(validation.status, "unsupported schema");
+  }
 });
 
 test("accepts the exact published F Prime 0.1.1 schema and Reference Mission Profile", async () => {
@@ -226,4 +231,38 @@ test("freshness compares exact Profile digests and never timestamps", async () =
   assert.equal(assessProfileFreshness(resultWithProfileSha(sha), profile).state, "fresh");
   assert.equal(assessProfileFreshness(resultWithProfileSha("different"), profile).state, "stale");
   assert.equal(assessProfileFreshness(null, profile).state, "unknown");
+});
+
+test("an offline validator exception or missing verdict cannot become INVALID or VALID", async () => {
+  const { validators } = require("../../.test-dist/integrations/generated/index.js");
+  const key = await sha256Utf8(FPRIME_SCHEMA);
+  const original = validators.get(key);
+  try {
+    for (const faulty of [() => { throw Error("offline engine unavailable"); }, () => undefined, () => false]) {
+      validators.set(key, faulty);
+      const result = await validateRealFprimeProfile();
+      assert.equal(result.status, "validator error");
+      assert.equal(result.valid, false);
+    }
+  } finally {
+    validators.set(key, original);
+  }
+});
+
+test("COSMOS 0.2.2 validates bindings and rejects digest substitution", async () => {
+  const bytes = readFileSync(new URL("../../tools/profile-schemas/cosmos.json", import.meta.url), "utf8");
+  const sha256 = await sha256Utf8(bytes);
+  const pkg = descriptor();
+  pkg.integrationId = "orbitfabric-openc3-cosmos";
+  pkg.profileSchemas[0].sha256 = sha256;
+  const read = { sha256, contained: true, sha256Matches: true };
+  const doc = parseProjectionProfile("profile.yaml", "test", PROFILE.replace("example-integration", pkg.integrationId));
+  delete doc.value.bindings;
+  const result = validateProjectionProfile(pkg, read, doc);
+  assert.equal(result.status, "invalid");
+  assert.match(result.errors.join(" "), /bindings/);
+  const other = { ...read, sha256: await sha256Utf8(FPRIME_SCHEMA) };
+  assert.equal(validateProjectionProfile(pkg, other, doc).status, "integrity error");
+  pkg.profileSchemas = [];
+  assert.equal(validateProjectionProfile(pkg, read, doc).status, "schema unavailable");
 });
