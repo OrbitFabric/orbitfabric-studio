@@ -36,3 +36,21 @@ test("A01 reject a receipt for a different endpoint", () => {
     {executable:"/core",operation:"adapter-execute",processCompleted:true,stdout:JSON.stringify({
       instance_id:"second",operation:"project",argv:["/wrong"]})},{}), /receipt/);
 });
+
+const { scenarioSource, acceptsBindings } = require("../../.test-dist/integrations/operationBinding.js");
+test("A03 explicit Scenario declaration, identity and exact role cardinality", () => {
+  const declaration = {result:"loaded",mission:{id:"m",modelVersion:"1"},scenario:{id:"s"},source:{scenarioSha256:sha}};
+  const mission = {id:"m",model_version:"1"};
+  const source = scenarioSource("/s",declaration,mission,sha);
+  const op = {inputRequirements:[{role:"scenario"}]};
+  const none = {inputRequirements:[]};
+  assert(acceptsBindings(op,[source]));
+  assert(acceptsBindings(none,[]));
+  assert(!acceptsBindings(none,[source]));
+  assert(!acceptsBindings(op,[]));
+  assert(!acceptsBindings(op,[source,source]));
+  assert(!acceptsBindings(op,[{...source,role:"campaign"}]));
+  assert(!acceptsBindings({inputRequirements:[{role:"other"}]},[source]));
+  assert.throws(()=>scenarioSource("/s",declaration,mission,"stale"));
+  assert.throws(()=>scenarioSource("/s",declaration,{...mission,id:"other"},sha));
+});

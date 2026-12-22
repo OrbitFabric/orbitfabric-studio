@@ -1,3 +1,5 @@
+import { SourceBrowser } from "../experience/SourceInventory";
+import { acceptsBindings, scenarioSource, type ScenarioSource } from "../../integrations/operationBinding";
 import { invoke } from "@tauri-apps/api/core";
 import type { CoreInvocationResult } from "../../core/contracts";
 import { TauriAdapterLifecycleGateway } from "../../convergence/TauriAdapterLifecycleGateway";
@@ -105,6 +107,8 @@ export function IntegrationsWorkspace({
   const [profile, setProfile] = useState<ProfileState | null>(null);
   const [authorization, setAuthorization] = useState<IntegrationExecutionAuthorization | null>(null);
   const [operationId, setOperationId] = useState<string>("");
+  const [candidate, setCandidate] = useState<ScenarioSource | null>(null);
+  const [bound, setBound] = useState<ScenarioSource | null>(null);
   const [outputDir, setOutputDir] = useState<string>("");
   const [resultState, setResultState] = useState<ResultState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -121,6 +125,34 @@ export function IntegrationsWorkspace({
       item => item.availability === "available" && !item.refreshing && !item.failure);
   const selected = entries.find((entry) => entry.manifestPath === selectedPath) ?? null;
   const descriptor = instanceId ? (eligible ? binding.descriptor : null) : selected?.descriptor ?? null;
+
+  const operation = descriptor?.operations.find(item => item.id === operationId);
+  const sources = bound ? [bound] : [];
+  const rolesReady = acceptsBindings(operation, sources);
+
+  function resetBinding() {
+    setCandidate(null);
+    setBound(null);
+    setAuthorization(null);
+  }
+
+  async function selectScenario(path: string) {
+    const ticket = profileRequest.current;
+    resetBinding();
+    setBusy("scenario");
+    setError(null);
+    try {
+      const read = await integrationGateway.readTextFile(path);
+      const declaration = await coreGateway.exportScenarioDeclaration(
+        session.core.resolvedExecutable, read.path, createRequestId("binding"));
+      const source = scenarioSource(read.path, declaration.surface, session.snapshot.mission, await sha256Utf8(read.text));
+      if (ticket === profileRequest.current) setCandidate(source);
+    } catch (error) {
+      if (ticket === profileRequest.current) setError(errorMessage(error));
+    } finally {
+      if (ticket === profileRequest.current) setBusy(null);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -151,6 +183,8 @@ export function IntegrationsWorkspace({
     setInputManifestPath(null);
     setCompatibility(null);
     profileRequest.current++;
+    resetBinding();
+    setBusy(null);
     setProfile(null);
     setResultState(null);
     if (!descriptor) {
@@ -318,7 +352,7 @@ export function IntegrationsWorkspace({
   }
 
   function authorizeExecution() {
-    if (!descriptor || !profile?.validation.valid || busy) {
+    if (!descriptor || !rolesReady || !profile?.validation.valid || busy) {
       return;
     }
     setAuthorization(createExecutionAuthorization(descriptor));
@@ -341,7 +375,13 @@ export function IntegrationsWorkspace({
         return;
       }
       const run = { operation: operationId, inputSetManifestPath: inputManifestPath,
-        profilePath: profile.document.path, outputDir };
+        profilePath: profile.document.path, outputDir,
+        operationInputs: sources.map(({role, path}) => ({role, path})) };
+      for (const source of sources) {
+        const read = await integrationGateway.readTextFile(source.path);
+        if (read.path !== source.path || await sha256Utf8(read.text) !== source.sha256)
+          throw new Error("Scenario changed. Read and bind it again.");
+      }
       const core = session.core.resolvedExecutable;
       if (installed) await verifySelected(new TauriAdapterLifecycleGateway(), core, installed, descriptor);
       if (request !== profileRequest.current) return;
@@ -392,7 +432,7 @@ export function IntegrationsWorkspace({
   }
 
   const result = resultState?.result ?? null;
-  const freshness = assessIntegrationFreshness(result, inputSet, profile?.document ?? null);
+  const freshness = assessIntegrationFreshness(result, inputSet, profile?.document ?? null, sources);
   const pluginContext: IntegrationPluginContext | null = descriptor && result
     ? {
         integration: {
@@ -420,7 +460,7 @@ export function IntegrationsWorkspace({
       inputManifestPath &&
       compatibility?.state === "compatible" &&
       profile?.validation.valid &&
-      operationId &&
+      rolesReady && operationId &&
       outputDir &&
       busy === null,
   );
@@ -529,7 +569,7 @@ export function IntegrationsWorkspace({
             <div className="integration-grid two-columns">
               <label>
                 Advertised operation
-                <select value={operationId} onChange={(event) => setOperationId(event.target.value)}>
+                <select value={operationId} disabled={!!busy} onChange={(event) => { resetBinding(); setOperationId(event.target.value); }}>
                   {descriptor.operations.map((operation) => (
                     <option key={operation.id} value={operation.id}>{operation.id}</option>
                   ))}
@@ -543,6 +583,19 @@ export function IntegrationsWorkspace({
                 </div>
               </label>
             </div>
+            <p>Required roles · {operation?.inputRequirements.map(item => item.role).join(", ") || "none"}</p>
+            {operation?.inputRequirements.length ? <div className="projection-binding">
+              <SourceBrowser kind="scenario" onLoad={selectScenario} disabled={!!busy} selectedPath={candidate?.path} />
+              {candidate && <>
+                <Fact label="Selected Scenario declaration" value={candidate.id} detail={candidate.path} />
+                <code className="integration-path">{candidate.sha256}</code>
+                <button className="secondary-action" disabled={!!busy} onClick={() => {
+                  setBound(bound ? null : candidate);
+                  setAuthorization(null);
+                }}>{bound ? "Unbind Scenario" : "Bind Scenario"}</button>
+              </>}
+              <p role="status">{bound ? "Scenario bound to this operation" : "No execution input bound"}</p>
+            </div> : null}
             <div className="execution-trust">
               <div>
                 <strong>{installed ? "Core-managed endpoint" : "Legacy local execution · unverified"}</strong>
@@ -552,7 +605,7 @@ export function IntegrationsWorkspace({
               <button
                 className={authorization ? "secondary-action" : "primary-action"}
                 type="button"
-                disabled={!profile?.validation.valid || busy !== null}
+                disabled={!rolesReady || !profile?.validation.valid || busy !== null}
                 onClick={authorizeExecution}
               >
                 {authorization ? "Execution authorized" : "Authorize adapter execution"}

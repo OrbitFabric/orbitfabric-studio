@@ -58,6 +58,7 @@
     "src/integrations/profile.ts",
     "src/integrations/execution.ts",
     "src/integrations/installed.ts",
+    "src/integrations/operationBinding.ts",
     "src/integrations/staleness.ts",
     "src/integrations/sha256.ts",
     "src/integrations/plugin-api.ts",
