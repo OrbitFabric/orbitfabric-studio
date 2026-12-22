@@ -54,3 +54,83 @@ test("A03 explicit Scenario declaration, identity and exact role cardinality", (
   assert.throws(()=>scenarioSource("/s",declaration,mission,"stale"));
   assert.throws(()=>scenarioSource("/s",declaration,{...mission,id:"other"},sha));
 });
+
+const { consentFor, checkSources, classifyTransport, checkProvenance } = require("../../.test-dist/integrations/prepared.js");
+const prep = {
+  sessionId:"s", generation:1, core:"/core",context:{coreSha256:sha,stateOverride:"/state",endpointSha256:sha,manifestSha256:sha},
+  installed,descriptor:{...descriptor,profileSchemas:[{sha256:sha}]},operation:"project",inputManifest:"/a/input",inputDigest:sha,
+  input:{inputSetSha256:sha,mission:{id:"m",modelVersion:"1"},surfaces:[{role:"entities",path:"entities",status:"available",sha256:sha}]},
+  profile:{path:"/p",sha256:sha,identity:{id:"p",version:"1"}},sources:[{role:"scenario",id:"s",path:"/s",sha256:sha}],
+  outputRoot:"/out",attempt:"projection-1",outputDir:"/out/projection-1",
+};
+test("A04 consent includes every preparation field, even nested identity, schema, role and destination",()=>{
+  const approved=consentFor(prep);
+  function visit(value,keys=[]) {
+    for(const [key,item] of Object.entries(value)){
+      if (item && typeof item==="object") visit(item,[...keys,key]);
+      else {
+        const changed=structuredClone(prep);
+        keys.reduce((v,k)=>v[k],changed)[key]="changed";
+        assert.notEqual(consentFor(changed),approved,[...keys,key].join("."));
+      }
+    }
+  }
+  visit(prep);
+});
+test("A04 preflight checks manifest, surfaces, scenario bytes and path",async()=>{
+  await checkSources(prep,async path=>({path,text:"{}"}));
+  for (const changed of ["/a/input","/a/entities","/s"])
+    await assert.rejects(checkSources(prep,async path=>({path,text:path===changed?"{ }":"{}"})),/changed/);
+  await assert.rejects(checkSources(prep,async path=>({path:path+"2",text:"{}"})),/changed/);
+});
+test("A04 timeout, no output, invalid output and producer failure remain distinct",()=>{
+  const call={processCompleted:true,exitCode:1,stdout:""};
+  assert.equal(classifyTransport(call,true,false),"Process failure");
+  assert.equal(classifyTransport({...call,timedOut:true},true,true),"Process failure");
+  assert.equal(classifyTransport(call,true,true),"Invalid Result");
+  assert.equal(classifyTransport({...call,exitCode:0},true,false),"Invalid Result");
+  assert.equal(classifyTransport({...call,stdout:"{}"},true,true),null);
+});
+test("A04 reject mismatched successful provenance or missing artifact verification",()=>{
+  const available={status:"available",sha256:sha};
+  const result={result:"succeeded",mission:{id:"m",model_version:"1"},artifacts:[],
+    inputs:{coreInputSet:available,profile:{...available,id:"p",version:"1"},operationInputs:[{...available,role:"scenario",id:"s"}]}};
+  checkProvenance(prep,result,{artifactChecks:[]});
+  for (const path of ["profile","coreInputSet","operationInputs"]){
+    const altered=structuredClone(result);
+    (path==="operationInputs"?altered.inputs[path][0]:altered.inputs[path]).sha256="stale";
+    assert.throws(()=>checkProvenance(prep,altered,{}),/provenance/);
+  }
+  assert.throws(()=>checkProvenance(prep,{...result,artifacts:[{id:"a",status:"generated"}]},{artifactChecks:[]}),/integrity/);
+});
+test("A04 obsolete source resolution is rejected across selection and session replacement",async()=>{
+  const {selectionLifetime}=require("../../.test-dist/integrations/prepared.js");
+  const scope=selectionLifetime();
+  scope.mount();
+  const ticket=scope.ticket();
+  let resolve;
+  const pending=new Promise(r=>{resolve=r;}).then(()=>ticket());
+  scope.close();
+  scope.mount();
+  resolve();
+  assert.equal(await pending,false);
+  assert(scope.ticket()());
+  scope.close();
+  assert(!scope.ticket()());
+});
+test("A04 malformed Result, disagreeing envelope or wrong actual argv is never accepted",()=>{
+  const request = {operation:"project",inputSetManifestPath:"/i",profilePath:"/p",outputDir:"/out"};
+  const resultPath="/out/integration_result.json";
+  const args=["--operation","project","--input-set-manifest","/i","--profile","/p","--output-dir","/out"];
+  const receipt={instance_id:"second",operation:"project",argv:["/state/second/run","run",...args],
+    returncode:0,stdout:"",stderr:"",result_path:resultPath,result:{result:"succeeded"}};
+  const call={executable:"/core",operation:"adapter-execute",processCompleted:true,exitCode:0,
+    args:["adapter","execute","second",...args,"--json"],stdout:JSON.stringify(receipt)};
+  const bundle={resultPath,resultText:JSON.stringify(receipt.result),artifactChecks:[]};
+  const run=(c,b=bundle)=>reconcileReceipt("/core",installed,descriptor,request,c,b);
+  assert(!run(call).valid);
+  assert.throws(()=>run(call,{...bundle,resultText:"{"}));
+  assert.throws(()=>run(call,{...bundle,resultText:"{}"}), /receipt/);
+  assert.throws(()=>run({...call,args:[]}),/receipt/);
+  assert.throws(()=>run({...call,stdout:JSON.stringify({...receipt,argv:["/wrong"]})}),/receipt/);
+});

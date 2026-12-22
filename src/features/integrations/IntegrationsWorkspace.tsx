@@ -1,3 +1,5 @@
+import { checkProvenance, checkSources, classifyTransport, consentFor, selectionLifetime,
+  type Attempt, type Preparation, type ProjectionContext } from "../../integrations/prepared";
 import { SourceBrowser } from "../experience/SourceInventory";
 import { acceptsBindings, scenarioSource, type ScenarioSource } from "../../integrations/operationBinding";
 import { invoke } from "@tauri-apps/api/core";
@@ -7,7 +9,7 @@ import { verified, verifySelected, child, reconcileReceipt } from "../../integra
 import { readLocalReference } from '../experience/sourceRequests';
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import type { DisplayFamily } from "../presentation/familyMarkers";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 
 import { TauriCoreGateway } from "../../core/TauriCoreGateway";
@@ -29,7 +31,7 @@ import type {
 } from "../../integrations/contracts";
 import {
   createExecutionAuthorization,
-  executeIntegrationAdapter,
+  assessAdapterInvocation, validateAdapterRunPreflight,
 } from "../../integrations/execution";
 import type { IntegrationPluginContext } from "../../integrations/plugin-api";
 import type { IntegrationPluginRegistry } from "../../integrations/plugin-registry";
@@ -65,6 +67,7 @@ interface ProfileState {
 }
 
 interface ResultState {
+  sha256: string;
   result: IntegrationResult;
   bundle: IntegrationBundleRead;
   assessment: IntegrationExecutionAssessment | null;
@@ -72,6 +75,7 @@ interface ResultState {
 
 export function IntegrationsWorkspace({
   session,
+  attempts,
   lifecycle,
   lifecycleDisabled,
   selectedEntity,
@@ -83,6 +87,7 @@ export function IntegrationsWorkspace({
 }: {
   onOpenResult: (path:string)=>void;
   session: MissionSession;
+  attempts: Map<string, Attempt>;
   lifecycle: AdapterLifecycleReadModel;
   lifecycleDisabled: boolean;
   selectedEntity: EntityRef | null;
@@ -98,6 +103,7 @@ export function IntegrationsWorkspace({
   const integrationGateway = useMemo(() => new TauriIntegrationGateway(), []);
   const coreGateway = useMemo(() => new TauriCoreGateway(), []);
   const pluginRegistry = useMemo(() => createBundledIntegrationPluginRegistry(), []);
+  const [registryPending, setRegistryPending] = useState(true);
   const [entries, setEntries] = useState<PackageEntry[]>([]);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [inputSet, setInputSet] = useState<CoreIntegrationInputSet | null>(null);
@@ -105,7 +111,11 @@ export function IntegrationsWorkspace({
   const [compatibility, setCompatibility] = useState<IntegrationCompatibility | null>(null);
   const profileRequest = useRef(0);
   const [profile, setProfile] = useState<ProfileState | null>(null);
-  const [authorization, setAuthorization] = useState<IntegrationExecutionAuthorization | null>(null);
+  const [approval, setApproval] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [exportFacts, setExportFacts] = useState<{context: ProjectionContext; digest: string; id: string} | null>(null);
+  const inFlight = useRef(false);
+  const selection = useRef(0);
   const [operationId, setOperationId] = useState<string>("");
   const [candidate, setCandidate] = useState<ScenarioSource | null>(null);
   const [bound, setBound] = useState<ScenarioSource | null>(null);
@@ -130,13 +140,39 @@ export function IntegrationsWorkspace({
   const sources = bound ? [bound] : [];
   const rolesReady = acceptsBindings(operation, sources);
 
+  const historyKey = JSON.stringify([session.source.missionDir, session.core.resolvedExecutable,
+    instanceId, descriptor?.manifestPath, descriptor?.adapterVersion]);
+  const preparation: Preparation | null = descriptor && exportFacts && inputSet && inputManifestPath &&
+    outputDir && operation && rolesReady && profile?.validation.valid && compatibility?.state === "compatible" &&
+    !lifecycleDisabled ? {
+      sessionId: session.sessionId, generation: session.generation, core: session.core.resolvedExecutable,
+      context: exportFacts.context, installed: installed ?? null, descriptor, operation: operation.id,
+      input: inputSet, inputManifest: inputManifestPath, inputDigest: exportFacts.digest,
+      profile: { path: profile.document.path, sha256: profile.document.sha256, identity: profile.document.identity },
+      sources, outputRoot: outputDir, attempt: exportFacts.id, outputDir: child(outputDir, exportFacts.id),
+    } : null;
+  const revision = preparation && consentFor(preparation);
+  const authorization = revision && revision === approval && descriptor ? createExecutionAuthorization(descriptor) : null;
+
+  function contextFor(pkg: IntegrationPackageDescriptor) {
+    return invoke<ProjectionContext>("projection_context", { executable: session.core.resolvedExecutable,
+      endpoint: installed?.executionArgvPrefix[0] ?? null, manifest: pkg.manifestPath });
+  }
+
   function resetBinding() {
     setCandidate(null);
     setBound(null);
-    setAuthorization(null);
+    setApproval(null);
   }
 
+  const picker = useMemo(selectionLifetime, [descriptor, instanceId, operationId, lifecycleDisabled]);
+  useLayoutEffect(() => {
+    picker.mount();
+    return () => picker.close();
+  }, [picker]);
+  const currentPicker = picker.ticket();
   async function selectScenario(path: string) {
+    if (!currentPicker() || inFlight.current) return;
     const ticket = profileRequest.current;
     resetBinding();
     setBusy("scenario");
@@ -146,13 +182,15 @@ export function IntegrationsWorkspace({
       const declaration = await coreGateway.exportScenarioDeclaration(
         session.core.resolvedExecutable, read.path, createRequestId("binding"));
       const source = scenarioSource(read.path, declaration.surface, session.snapshot.mission, await sha256Utf8(read.text));
-      if (ticket === profileRequest.current) setCandidate(source);
+      if (currentPicker() && ticket === profileRequest.current) setCandidate(source);
     } catch (error) {
-      if (ticket === profileRequest.current) setError(errorMessage(error));
+      if (currentPicker() && ticket === profileRequest.current) setError(errorMessage(error));
     } finally {
-      if (ticket === profileRequest.current) setBusy(null);
+      if (currentPicker() && ticket === profileRequest.current) setBusy(null);
     }
   }
+
+  useLayoutEffect(() => () => { selection.current++; profileRequest.current++; }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,6 +198,7 @@ export function IntegrationsWorkspace({
       const paths = readStringList(REGISTERED_PACKAGES_KEY);
       const loaded = await Promise.all(paths.map((path) => loadPackageEntry(integrationGateway, path)));
       if (!cancelled) {
+        setRegistryPending(false);
         setEntries(loaded);
         setSelectedPath((current) => current && paths.includes(current) ? current : null);
       }
@@ -170,15 +209,13 @@ export function IntegrationsWorkspace({
     };
   }, [integrationGateway]);
 
-  useEffect(() => {
-    setInputSet(null);
-    setInputManifestPath(null);
-    setCompatibility(null);
-    setAuthorization(null);
-  }, [session.sessionId]);
-
-  useEffect(() => {
-    setAuthorization(null);
+  useLayoutEffect(() => {
+    selection.current++;
+    inFlight.current = false;
+    setExportFacts(null);
+    setAttempt(attempts.get(historyKey) ?? null);
+    setError(null);
+    setApproval(null);
     setInputSet(null);
     setInputManifestPath(null);
     setCompatibility(null);
@@ -187,7 +224,7 @@ export function IntegrationsWorkspace({
     setBusy(null);
     setProfile(null);
     setResultState(null);
-    if (!descriptor) {
+    if (!descriptor || lifecycleDisabled) {
       setOperationId("");
       setOutputDir("");
       return;
@@ -195,11 +232,12 @@ export function IntegrationsWorkspace({
     setOperationId(descriptor.operations[0]?.id ?? "");
     setOutputDir(readAssociation(OUTPUT_ASSOCIATIONS_KEY, descriptor.integrationId) ?? "");
     void loadAssociatedProfile(descriptor);
-    void loadAssociatedResult(descriptor);
-    return () => { profileRequest.current++; };
+    if (!attempts.has(historyKey) || attempts.get(historyKey)?.outcome === "Accepted Result")
+      void loadAssociatedResult(descriptor);
+    return () => { profileRequest.current++; selection.current++; };
     // Descriptor identity is the state-reset boundary; package loading is explicit and finite.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPath, instanceId, descriptor]);
+  }, [selectedPath, instanceId, descriptor, session.sessionId, session.generation, lifecycleDisabled]);
 
   async function loadAssociatedProfile(packageDescriptor: IntegrationPackageDescriptor) {
     const path = readAssociation(PROFILE_ASSOCIATIONS_KEY, packageDescriptor.integrationId);
@@ -217,7 +255,9 @@ export function IntegrationsWorkspace({
   }
 
   async function loadAssociatedResult(packageDescriptor: IntegrationPackageDescriptor) {
-    const path = readAssociation(RESULT_ASSOCIATIONS_KEY, packageDescriptor.integrationId);
+    const ticket = selection.current;
+    const path = readAssociation(RESULT_ASSOCIATIONS_KEY, historyKey);
+    const expected = readAssociation(RESULT_ASSOCIATIONS_KEY + ".sha256", historyKey);
     if (!path) {
       return;
     }
@@ -225,16 +265,23 @@ export function IntegrationsWorkspace({
       const bundle = await integrationGateway.readResultBundle(path);
       const result = parseIntegrationResult(bundle.resultText);
       const validation = validateIntegrationResult(result, bundle);
+      const sha256 = await sha256Utf8(bundle.resultText);
+      if (ticket !== selection.current) return;
+      if (expected !== sha256 || result.adapter.id !== packageDescriptor.adapterId ||
+          result.adapter.version !== packageDescriptor.adapterVersion || result.result === "failed" ||
+          result.integration.id !== packageDescriptor.integrationId) throw new Error("Historical Result identity changed.");
       if (!validation.usable) {
         throw new Error(validation.issues.map((item) => item.message).join("\n"));
       }
-      setResultState({ result, bundle, assessment: null });
+      setResultState({ result, bundle, assessment: null, sha256 });
     } catch (loadError) {
+      if (ticket !== selection.current) return;
       setError(`Last Integration Result could not be loaded: ${errorMessage(loadError)}`);
     }
   }
 
   async function registerPackage() {
+    const ticket = selection.current;
     const path = await open({
       multiple: false,
       directory: false,
@@ -244,10 +291,12 @@ export function IntegrationsWorkspace({
     if (typeof path !== "string") {
       return;
     }
+    if (ticket !== selection.current) return;
     setBusy("package");
     setError(null);
     try {
       const entry = await loadPackageEntry(integrationGateway, path);
+      if (ticket !== selection.current) return;
       setEntries((current) => {
         const next = [...current.filter((item) => item.manifestPath !== entry.manifestPath), entry]
           .sort((a, b) => a.manifestPath.localeCompare(b.manifestPath));
@@ -257,7 +306,7 @@ export function IntegrationsWorkspace({
       setInstanceId("");
       setSelectedPath(entry.manifestPath);
     } finally {
-      setBusy(null);
+      if (ticket === selection.current) setBusy(null);
     }
   }
 
@@ -277,10 +326,19 @@ export function IntegrationsWorkspace({
     if (!descriptor) {
       return;
     }
+    const ticket = selection.current;
+    setApproval(null);
+    setExportFacts(null);
     setBusy("input");
     setError(null);
     try {
       requireCoreDomain(session.core.compatibility, "integrations");
+      const context = await contextFor(descriptor);
+      const manifest = await integrationGateway.readPackageManifest(descriptor.manifestPath);
+      if (await sha256Utf8(manifest.text) !== context.manifestSha256 ||
+          (installed && context.manifestSha256 !== installed.manifestSha256) ||
+          JSON.stringify(parseIntegrationPackageManifest(manifest.path, manifest.text)) !== JSON.stringify(descriptor))
+        throw new Error("Package changed. Select it again.");
       const requestId = createRequestId("integration-input");
       const exported = await coreGateway.exportIntegrationInputSet(
         session.core.resolvedExecutable,
@@ -288,16 +346,24 @@ export function IntegrationsWorkspace({
         requestId,
       );
       const parsed = parseCoreIntegrationInputManifest(exported.manifestText);
+      const digest = await sha256Utf8(exported.manifestText);
+      if (ticket !== selection.current) return;
+      if (exported.invocation.exitCode !== 0 || !parsed.inputSetSha256 || !parsed.mission || parsed.mission.id !== session.snapshot.mission?.id ||
+          parsed.mission.modelVersion !== session.snapshot.mission?.model_version ||
+          parsed.orbitfabricVersion !== session.core.orbitfabricVersion)
+        throw new Error("Input Set does not identify this Session Mission and Core.");
+      setExportFacts({context, digest, id: createRequestId("projection")});
       setInputSet(parsed);
       setInputManifestPath(exported.manifestPath);
       setCompatibility(evaluateIntegrationCompatibility(descriptor, parsed));
     } catch (prepareError) {
+      if (ticket !== selection.current) return;
       setError(`Core Integration Input Set could not be prepared: ${errorMessage(prepareError)}`);
       setInputSet(null);
       setInputManifestPath(null);
       setCompatibility(null);
     } finally {
-      setBusy(null);
+      if (ticket === selection.current) setBusy(null);
     }
   }
 
@@ -305,7 +371,7 @@ export function IntegrationsWorkspace({
     if (!descriptor) {
       return;
     }
-    const selection = profileRequest.current;
+    const profileTicket = profileRequest.current;
     const path = await open({
       multiple: false,
       directory: false,
@@ -315,10 +381,10 @@ export function IntegrationsWorkspace({
     if (typeof path !== "string") {
       return;
     }
-    if (selection !== profileRequest.current) return;
+    if (profileTicket !== profileRequest.current) return;
     const request = ++profileRequest.current;
     setProfile(null);
-    setAuthorization(null);
+    setApproval(null);
     setBusy("profile");
     setError(null);
     try {
@@ -331,11 +397,12 @@ export function IntegrationsWorkspace({
       setProfile(null);
       setError(`Projection Profile could not be associated: ${errorMessage(profileError)}`);
     } finally {
-      setBusy(null);
+      if (request === profileRequest.current) setBusy(null);
     }
   }
 
   async function chooseOutputDirectory() {
+    const ticket = selection.current;
     if (!descriptor) {
       return;
     }
@@ -347,60 +414,91 @@ export function IntegrationsWorkspace({
     if (typeof path !== "string") {
       return;
     }
+    if (ticket !== selection.current) return;
+    setApproval(null);
     setOutputDir(path);
     writeAssociation(OUTPUT_ASSOCIATIONS_KEY, descriptor.integrationId, path);
   }
 
-  function authorizeExecution() {
-    if (!descriptor || !rolesReady || !profile?.validation.valid || busy) {
-      return;
-    }
-    setAuthorization(createExecutionAuthorization(descriptor));
-  }
-
   async function runOperation() {
-    if (!canRun || !descriptor || !authorization || !inputManifestPath || !profile || !outputDir || !operationId) {
-      return;
-    }
+    if (!canRun || !preparation || !authorization || !descriptor || inFlight.current) return;
+    const ticket = ++selection.current;
+    const live = () => ticket === selection.current;
+    const p = preparation;
+    const run = { operation: p.operation, inputSetManifestPath: p.inputManifest,
+      profilePath: p.profile.path, outputDir: p.outputDir,
+      operationInputs: p.sources.map(({role, path}) => ({role, path})) };
+    const outcome: Attempt = { preparation: p, outcome: "Preparation rejected", detail: "",
+      invocation: null, resultSha256: null };
+    inFlight.current = true;
     setBusy("execution");
+    setApproval(null);
+    setExportFacts(null);
+    setAttempt(null);
+    setResultState(null);
     setError(null);
     try {
-      const request = profileRequest.current;
-      const current = await readAndValidateProfile(descriptor, profile.document.path);
-      if (request !== profileRequest.current) return;
-      if (!current.validation.valid || current.document.sha256 !== profile.document.sha256) {
+      const issues = validateAdapterRunPreflight(descriptor, authorization, run);
+      if (issues.length) throw new Error(issues.join("\n"));
+      if (installed) await verifySelected(new TauriAdapterLifecycleGateway(), p.core, installed, descriptor);
+      if (!live()) return;
+      if (JSON.stringify(await contextFor(descriptor)) !== JSON.stringify(p.context))
+        throw new Error("Core, state, endpoint or manifest changed.");
+      await checkSources(p, path => integrationGateway.readTextFile(path));
+      if (!live()) return;
+      const current = await readAndValidateProfile(descriptor, p.profile.path);
+      if (!live()) return;
+      if (!current.validation.valid || current.document.sha256 !== p.profile.sha256 ||
+          current.document.path !== p.profile.path) {
         setProfile(current);
-        setAuthorization(null);
-        setError("Profile or schema changed. Review validation before authorizing again.");
-        return;
+        throw new Error("Profile or schema changed. Review validation before authorizing again.");
       }
-      const run = { operation: operationId, inputSetManifestPath: inputManifestPath,
-        profilePath: profile.document.path, outputDir,
-        operationInputs: sources.map(({role, path}) => ({role, path})) };
-      for (const source of sources) {
-        const read = await integrationGateway.readTextFile(source.path);
-        if (read.path !== source.path || await sha256Utf8(read.text) !== source.sha256)
-          throw new Error("Scenario changed. Read and bind it again.");
-      }
-      const core = session.core.resolvedExecutable;
-      if (installed) await verifySelected(new TauriAdapterLifecycleGateway(), core, installed, descriptor);
-      if (request !== profileRequest.current) return;
+      const reserved = await invoke<string>("reserve_projection_output", { root: p.outputRoot, attempt: p.attempt });
+      if (!live()) return;
+      if (reserved !== p.outputDir) throw new Error("Output path changed.");
+      outcome.outcome = "Process failure";
       const call = installed
-        ? await invoke<CoreInvocationResult>("execute_installed", { executable: core, instanceId, request: run })
-        : null;
-      const legacy = call ? null : await executeIntegrationAdapter(integrationGateway, descriptor, authorization, run);
-      if (call && !call.stdout.trim()) throw new Error(call.stderr || "Core execution failed.");
-      const bundle = await integrationGateway.readResultBundle(legacy?.invocation.resultPath ?? child(outputDir,"integration_result.json"));
-      const assessment = legacy?.assessment ?? reconcileReceipt(core, installed!, descriptor, run, call!, bundle);
-      if (request !== profileRequest.current) return;
-      if (!assessment.valid || !assessment.result) throw new Error(assessment.issues.map(i => i.message).join("\n"));
-      setResultState({ result: assessment.result, bundle, assessment });
-      writeAssociation(RESULT_ASSOCIATIONS_KEY, descriptor.integrationId, bundle.resultPath);
-    } catch (runError) {
-      setAuthorization(null);
-      setError(`Integration operation could not be executed: ${errorMessage(runError)}`);
+        ? await invoke<CoreInvocationResult>("execute_installed", { executable: p.core, instanceId, request: run })
+        : await integrationGateway.runAdapter(authorization, run);
+      if (!live()) return;
+      outcome.invocation = call;
+      const exists = await invoke<boolean>("projection_result_exists", { outputDir: p.outputDir });
+      const failure = classifyTransport(call, !!installed, exists);
+      if (failure) {
+        outcome.outcome = failure;
+        throw new Error(call.stderr || "Incomplete process or missing Result.");
+      }
+      outcome.outcome = "Invalid Result";
+      const path = child(p.outputDir, "integration_result.json");
+      const bundle = await integrationGateway.readResultBundle(path);
+      if (bundle.resultPath !== path || ("resultText" in call && call.resultText !== bundle.resultText))
+        throw new Error("Result location or contents changed.");
+      outcome.resultSha256 = await sha256Utf8(bundle.resultText);
+      const assessment = "resultText" in call ? assessAdapterInvocation(descriptor, run, call, bundle)
+        : reconcileReceipt(p.core, installed!, descriptor, run, call, bundle);
+      if (!live()) return;
+      const result = assessment.result;
+      if (!assessment.valid || !result) throw new Error(assessment.issues.map(i => i.message).join("\n"));
+      checkProvenance(p, result, bundle);
+      outcome.detail = result.diagnostics.map(d => d.code + " · " + d.message).join("\n");
+      if (result.result === "failed") {
+        outcome.outcome = "Producer failed";
+      } else {
+        outcome.outcome = "Accepted Result";
+        setResultState({ result, bundle, assessment, sha256: outcome.resultSha256 });
+        writeAssociation(RESULT_ASSOCIATIONS_KEY + ".sha256", historyKey, outcome.resultSha256);
+        writeAssociation(RESULT_ASSOCIATIONS_KEY, historyKey, path);
+      }
+    } catch (error) {
+      outcome.detail = errorMessage(error);
+      if (live()) setError(outcome.detail);
     } finally {
-      setBusy(null);
+      if (live()) {
+        attempts.set(historyKey, outcome);
+        setAttempt(outcome);
+        inFlight.current = false;
+        setBusy(null);
+      }
     }
   }
 
@@ -455,7 +553,7 @@ export function IntegrationsWorkspace({
       }
     : null;
   const canRun = Boolean(
-    descriptor &&
+    preparation && descriptor &&
       authorization &&
       inputManifestPath &&
       compatibility?.state === "compatible" &&
@@ -475,7 +573,7 @@ export function IntegrationsWorkspace({
             Read installed, desired and Catalog facts below. Local registrations are separate remembered references, not Mission-owned installations.
           </p>
         </div>
-        <button className="primary-action" type="button" onClick={registerPackage} disabled={busy !== null}>
+        <button className="primary-action" type="button" onClick={registerPackage} disabled={registryPending || lifecycleDisabled || busy !== null}>
           {busy === "package" ? "Registering…" : "Register package"}
         </button>
       </section>
@@ -505,6 +603,7 @@ export function IntegrationsWorkspace({
         </label>
         {instanceId && !eligible && <p role="alert">Instance unavailable or verification incomplete. Refresh installed state.</p>}
         {installed && <div className="integration-grid">
+          <Fact label="Exact release" value={managed.identity.display} detail={installed.instanceId} />
           <Fact label="Session Core" value={session.core.resolvedExecutable} />
           <Fact label="Manifest SHA-256" value={installed.manifestSha256} />
           <Fact label="Installed endpoint" value={installed.executionArgvPrefix.join(" ")} />
@@ -579,36 +678,45 @@ export function IntegrationsWorkspace({
                 Output root
                 <div className="integration-row compact">
                   <input readOnly value={outputDir} title={outputDir || undefined} placeholder="Choose an explicit output directory" />
-                  <button className="secondary-action" type="button" onClick={chooseOutputDirectory}>Choose</button>
+                  <button className="secondary-action" type="button" disabled={!!busy} onClick={chooseOutputDirectory}>Choose</button>
                 </div>
               </label>
             </div>
             <p>Required roles · {operation?.inputRequirements.map(item => item.role).join(", ") || "none"}</p>
-            {operation?.inputRequirements.length ? <div className="projection-binding">
+            {operation?.inputRequirements.length ? <div className="projection-binding"
+              onClickCapture={event => {
+                if ((event.target as Element).closest(".source-candidate")) resetBinding();
+              }}>
               <SourceBrowser kind="scenario" onLoad={selectScenario} disabled={!!busy} selectedPath={candidate?.path} />
               {candidate && <>
                 <Fact label="Selected Scenario declaration" value={candidate.id} detail={candidate.path} />
                 <code className="integration-path">{candidate.sha256}</code>
                 <button className="secondary-action" disabled={!!busy} onClick={() => {
                   setBound(bound ? null : candidate);
-                  setAuthorization(null);
+                  setApproval(null);
                 }}>{bound ? "Unbind Scenario" : "Bind Scenario"}</button>
               </>}
               <p role="status">{bound ? "Scenario bound to this operation" : "No execution input bound"}</p>
             </div> : null}
+            {preparation && <details className="projection-review">
+              <summary>Review exact preparation · {preparation.attempt}</summary>
+              <pre>{JSON.stringify(preparation, null, 2)}</pre>
+            </details>}
+            {preparation && <code className="integration-path">{preparation.outputDir}</code>}
             <div className="execution-trust">
               <div>
                 <strong>{installed ? "Core-managed endpoint" : "Legacy local execution · unverified"}</strong>
                 <code>{(installed?.executionArgvPrefix ?? descriptor.execution.argvPrefix).join(" ")}</code>
-                <small>Registration does not authorize this executable.</small>
+                <small>{installed ? "Only this Core instance and preparation will be authorized." :
+                  "This local command can resolve through PATH. Registration does not verify it."}</small>
               </div>
               <button
                 className={authorization ? "secondary-action" : "primary-action"}
                 type="button"
-                disabled={!rolesReady || !profile?.validation.valid || busy !== null}
-                onClick={authorizeExecution}
+                disabled={!revision || busy !== null}
+                onClick={() => setApproval(authorization ? null : revision)}
               >
-                {authorization ? "Execution authorized" : "Authorize adapter execution"}
+                {authorization ? "Revoke authorization" : "Authorize adapter execution"}
               </button>
             </div>
             <div className="integration-run-row">
@@ -626,9 +734,20 @@ export function IntegrationsWorkspace({
           </section>
 
           <section className="integration-card result-card">
-            <CardTitle family="result" title="Last Result" status={result?.result ?? "none"} />
+            {attempt && <div className="projection-attempt" role="status">
+              <h3>Last attempt · {attempt.outcome}</h3>
+              <p>{attempt.preparation.operation} · {attempt.preparation.attempt} · Target NOT_RUN</p>
+              {attempt.resultSha256 && <code>Result SHA-256 · {attempt.resultSha256}</code>}
+              {attempt.outcome !== "Accepted Result" && <pre>{attempt.detail}</pre>}
+              <details><summary>Preparation, invocation and diagnostics</summary>
+                <pre>{JSON.stringify(attempt, null, 2)}</pre>
+              </details>
+              <p>Regenerate Core Input Set to prepare a new attempt.</p>
+            </div>}
+            <CardTitle family="result" title={resultState?.assessment ? "Result inspection" : "Retained history"} status={result?.result ?? "none"} />
             {result ? (
               <>
+                <code className="integration-path">{resultState!.bundle.resultPath} · {resultState!.sha256}</code>
                 <button className="secondary-action" onClick={()=>onOpenResult(resultState!.bundle.resultPath)}>Open this retained Result in Evidence</button>
                 <p className="integration-muted">Producer outcome is not Scenario execution or assessment. The exact retained bytes are revalidated on opening.</p>
                 <div className="integration-grid result-summary">
@@ -733,7 +852,7 @@ function RunReadiness({
     ["Profile valid", profile?.validation.valid === true],
     ["Input manifest", Boolean(inputManifestPath)],
     ["Output root", Boolean(outputDir)],
-    ["Execution authorized", Boolean(authorization)],
+    [authorization ? "Execution authorized" : "Consent required", Boolean(authorization)],
   ] as const;
   return (
     <div className="run-readiness">

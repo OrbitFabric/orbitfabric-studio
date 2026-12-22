@@ -30,6 +30,7 @@ import {
 } from "./core/coreCompatibility";
 import { SurfaceCaptureButton } from "./features/capture/SurfaceCaptureButton";
 import { EntityExplorer } from "./features/explorer/EntityExplorer";
+import type { Attempt } from "./integrations/prepared";
 import { IntegrationsWorkspace } from "./features/integrations/IntegrationsWorkspace";
 import { CoreProvenance } from "./features/core/CoreProvenance";
 import { MissionLauncher } from "./features/launcher/MissionLauncher";
@@ -89,6 +90,7 @@ function App() {
   const [returnContext,setReturnContext] = useState<{view:MissionWorkspaceView;inspection:Inspection|null;top:number;primaryTop:number}|null>(null);
   const presentationMemory = useMemo(() => new Map<string,unknown>(), [state.activeSession?.sessionId,state.activeSession?.generation]);
   const membershipKey = `${state.activeSession?.sessionId}:${state.activeSession?.generation}`;
+  const projectionAttempts = useMemo(() => new Map<string, Attempt>(), [membershipKey]);
   const intelligence = useSignals(membershipKey, !!state.opening);
   const [inspectionState, setInspectionState] = useState<{membership:string;current: Inspection | null; history: Inspection[]}>({membership:membershipKey,current:null,history:[]});
   // A Return checkpoint restores the original reading, not only the Inspector.
@@ -798,7 +800,7 @@ function App() {
                 onOpenExplore={() => changeWorkspaceView("explore")}
               />
             ) : state.view === "integrations" ? (
-              <><div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("evidence")}>Browse retained Results and Evidence</button><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button></div><IntegrationsWorkspace key={membershipKey} onOpenResult={path=>{changeWorkspaceView("evidence");void chooseReplayResult(path);}}
+              <><div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("evidence")}>Browse retained Results and Evidence</button><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button></div><IntegrationsWorkspace key={membershipKey} attempts={projectionAttempts} onOpenResult={path=>{changeWorkspaceView("evidence");void chooseReplayResult(path);}}
                 session={session}
                 lifecycle={lifecycleModel}
                 lifecycleDisabled={isOpeningReplacement}

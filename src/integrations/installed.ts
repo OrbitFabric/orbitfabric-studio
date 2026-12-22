@@ -67,9 +67,13 @@ export function reconcileReceipt(core: string, record: InstalledAdapterRecord,
     "--input-set-manifest", request.inputSetManifestPath, "--profile", request.profilePath,
     ...(request.operationInputs ?? []).flatMap(b => ["--operation-input", b.role, b.path]),
     "--output-dir", request.outputDir];
+  const coreArgs = ["adapter", "execute", record.instanceId, "--operation", request.operation,
+    "--input-set-manifest", request.inputSetManifestPath, "--profile", request.profilePath,
+    ...(request.operationInputs ?? []).flatMap(b => ["--operation-input", b.role + "=" + b.path]),
+    "--output-dir", request.outputDir, "--json"];
   const resultPath = child(request.outputDir, "integration_result.json");
   if (call.executable !== core || call.operation !== "adapter-execute" || !call.processCompleted || call.timedOut ||
-      receipt.instance_id !== record.instanceId || receipt.operation !== request.operation ||
+      JSON.stringify(call.args) !== JSON.stringify(coreArgs) || receipt.instance_id !== record.instanceId || receipt.operation !== request.operation ||
       JSON.stringify(receipt.argv) !== JSON.stringify(argv) || receipt.result_path !== resultPath ||
       bundle.resultPath !== resultPath || !Number.isInteger(receipt.returncode) ||
       typeof receipt.stdout !== "string" || typeof receipt.stderr !== "string" ||
