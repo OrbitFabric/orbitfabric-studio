@@ -1,3 +1,4 @@
+mod managed_projection;
 mod question_rank;
 mod adapter_lifecycle;
 mod capture;
@@ -749,6 +750,7 @@ pub fn run() {
             run_core_export_scenario_declaration,
             run_core_export_integration_input_set,
             adapter_lifecycle::run_core_adapter_list,
+            managed_projection::execute_installed,
             adapter_lifecycle::run_core_adapter_verify,
             adapter_lifecycle::run_core_adapter_lock_check,
             adapter_lifecycle::run_core_adapter_catalog_select,

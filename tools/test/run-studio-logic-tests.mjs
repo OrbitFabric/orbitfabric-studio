@@ -53,6 +53,7 @@ try {
     "tests/studio-logic/integrations-foundation.test.mjs",
     "tests/studio-logic/integration-profile.test.mjs",
     "tests/studio-logic/integration-execution.test.mjs",
+    "tests/studio-logic/managed-projection.test.mjs",
     "tests/studio-logic/integration-result-state-lanes.test.mjs",
     "tests/studio-logic/integration-coverage-versioning.test.mjs",
     "tests/studio-logic/scenario-accounting-replay.test.mjs",

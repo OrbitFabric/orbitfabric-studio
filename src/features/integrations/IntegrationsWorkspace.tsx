@@ -1,3 +1,7 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { CoreInvocationResult } from "../../core/contracts";
+import { TauriAdapterLifecycleGateway } from "../../convergence/TauriAdapterLifecycleGateway";
+import { verified, verifySelected, child, reconcileReceipt } from "../../integrations/installed";
 import { readLocalReference } from '../experience/sourceRequests';
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import type { DisplayFamily } from "../presentation/familyMarkers";
@@ -106,8 +110,17 @@ export function IntegrationsWorkspace({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [instanceId, setInstanceId] = useState("");
+  const managed = lifecycle.installed.find(item => item.installed.instanceId === instanceId);
+  const binding = managed?.packageBinding.value;
+  const installed = managed?.installed;
+  const eligible = installed && binding && binding.instanceId === instanceId &&
+    binding.manifestSha256 === installed.manifestSha256 && binding.manifestPath === installed.manifestPath &&
+    verified(managed.verification.value, instanceId) &&
+    [lifecycle.inventory, managed.verification, managed.packageBinding].every(
+      item => item.availability === "available" && !item.refreshing && !item.failure);
   const selected = entries.find((entry) => entry.manifestPath === selectedPath) ?? null;
-  const descriptor = selected?.descriptor ?? null;
+  const descriptor = instanceId ? (eligible ? binding.descriptor : null) : selected?.descriptor ?? null;
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +165,7 @@ export function IntegrationsWorkspace({
     return () => { profileRequest.current++; };
     // Descriptor identity is the state-reset boundary; package loading is explicit and finite.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPath, descriptor]);
+  }, [selectedPath, instanceId, descriptor]);
 
   async function loadAssociatedProfile(packageDescriptor: IntegrationPackageDescriptor) {
     const path = readAssociation(PROFILE_ASSOCIATIONS_KEY, packageDescriptor.integrationId);
@@ -207,6 +220,7 @@ export function IntegrationsWorkspace({
         writeStringList(REGISTERED_PACKAGES_KEY, next.map((item) => item.manifestPath));
         return next;
       });
+      setInstanceId("");
       setSelectedPath(entry.manifestPath);
     } finally {
       setBusy(null);
@@ -326,40 +340,22 @@ export function IntegrationsWorkspace({
         setError("Profile or schema changed. Review validation before authorizing again.");
         return;
       }
-      const execution = await executeIntegrationAdapter(
-        integrationGateway,
-        descriptor,
-        authorization,
-        {
-          operation: operationId,
-          inputSetManifestPath: inputManifestPath,
-          profilePath: profile.document.path,
-          outputDir,
-        },
-      );
-      if (!execution.assessment.result) {
-        setResultState(null);
-        setError(
-          execution.assessment.issues.length > 0
-            ? execution.assessment.issues.map((item) => item.message).join("\n")
-            : "Integration adapter did not produce a Result.",
-        );
-        return;
-      }
-      const bundle = await integrationGateway.readResultBundle(execution.invocation.resultPath);
-      setResultState({
-        result: execution.assessment.result,
-        bundle,
-        assessment: execution.assessment,
-      });
-      writeAssociation(
-        RESULT_ASSOCIATIONS_KEY,
-        descriptor.integrationId,
-        execution.invocation.resultPath,
-      );
-      if (!execution.assessment.valid) {
-        setError(execution.assessment.issues.map((item) => item.message).join("\n"));
-      }
+      const run = { operation: operationId, inputSetManifestPath: inputManifestPath,
+        profilePath: profile.document.path, outputDir };
+      const core = session.core.resolvedExecutable;
+      if (installed) await verifySelected(new TauriAdapterLifecycleGateway(), core, installed, descriptor);
+      if (request !== profileRequest.current) return;
+      const call = installed
+        ? await invoke<CoreInvocationResult>("execute_installed", { executable: core, instanceId, request: run })
+        : null;
+      const legacy = call ? null : await executeIntegrationAdapter(integrationGateway, descriptor, authorization, run);
+      if (call && !call.stdout.trim()) throw new Error(call.stderr || "Core execution failed.");
+      const bundle = await integrationGateway.readResultBundle(legacy?.invocation.resultPath ?? child(outputDir,"integration_result.json"));
+      const assessment = legacy?.assessment ?? reconcileReceipt(core, installed!, descriptor, run, call!, bundle);
+      if (request !== profileRequest.current) return;
+      if (!assessment.valid || !assessment.result) throw new Error(assessment.issues.map(i => i.message).join("\n"));
+      setResultState({ result: assessment.result, bundle, assessment });
+      writeAssociation(RESULT_ASSOCIATIONS_KEY, descriptor.integrationId, bundle.resultPath);
     } catch (runError) {
       setAuthorization(null);
       setError(`Integration operation could not be executed: ${errorMessage(runError)}`);
@@ -455,6 +451,27 @@ export function IntegrationsWorkspace({
       />
 
       <section className="integration-card">
+        <CardTitle title="Managed projection" status={eligible ? "verified instance" : "select installed instance"} />
+        <label className="integration-row">Installed instance
+          <select aria-label="Installed instance" value={instanceId} onChange={event => {
+            setSelectedPath(null);
+            setInstanceId(event.target.value);
+          }}>
+            <option value="">Choose from Core inventory</option>
+            {lifecycle.installed.map(item => <option key={item.installed.instanceId} value={item.installed.instanceId}>
+              {item.identity.display} · {item.installed.instanceId}
+            </option>)}
+          </select>
+        </label>
+        {instanceId && !eligible && <p role="alert">Instance unavailable or verification incomplete. Refresh installed state.</p>}
+        {installed && <div className="integration-grid">
+          <Fact label="Session Core" value={session.core.resolvedExecutable} />
+          <Fact label="Manifest SHA-256" value={installed.manifestSha256} />
+          <Fact label="Installed endpoint" value={installed.executionArgvPrefix.join(" ")} />
+        </div>}
+        {eligible && descriptor && <PackageFacts descriptor={descriptor} />}
+      </section>
+      <section className="integration-card">
         <CardTitle title="Locally registered references" status={selected?.health ?? "not selected"} />
         {entries.length === 0 ? (
           <p className="integration-empty">No Integration Package is registered for this Studio installation.</p>
@@ -463,7 +480,7 @@ export function IntegrationsWorkspace({
             <div className="integration-row">
               <label>
                 Local reference (select explicitly for this Mission session)
-                <select value={selectedPath ?? ""} title={selectedPath ?? undefined} onChange={(event) => setSelectedPath(event.target.value)}>
+                <select value={selectedPath ?? ""} title={selectedPath ?? undefined} onChange={(event) => { setInstanceId(""); setSelectedPath(event.target.value); }}>
                   <option value="">Choose a local reference</option>
                   {entries.map((entry) => (
                     <option key={entry.manifestPath} value={entry.manifestPath}>{entry.health} · {entry.manifestPath}</option>
@@ -474,7 +491,7 @@ export function IntegrationsWorkspace({
             </div>
             <p className="integration-muted">Persistent-local origin. These paths are not automatically linked to this Mission. Unavailable means the file could not be read; invalid content means bytes were read and rejected by the manifest parser. No reference is deleted automatically.</p>
             {selected?.error ? <p className="integration-bad">{selected.error}</p> : null}
-            {descriptor ? <PackageFacts descriptor={descriptor} /> : null}
+            {selected?.descriptor ? <PackageFacts descriptor={selected.descriptor} /> : null}
           </>
         )}
       </section>
@@ -528,8 +545,8 @@ export function IntegrationsWorkspace({
             </div>
             <div className="execution-trust">
               <div>
-                <strong>Executable declaration</strong>
-                <code>{descriptor.execution.argvPrefix.join(" ")}</code>
+                <strong>{installed ? "Core-managed endpoint" : "Legacy local execution · unverified"}</strong>
+                <code>{(installed?.executionArgvPrefix ?? descriptor.execution.argvPrefix).join(" ")}</code>
                 <small>Registration does not authorize this executable.</small>
               </div>
               <button
