@@ -34,9 +34,20 @@ export class IntegrationResultHydrator {
     const bundle = await this.gateway.readResultBundle(request.resultPath);
     const resultSha256 = await sha256Utf8(bundle.resultText);
     if (request.expectedResultSha256 !== undefined && request.expectedResultSha256 !== resultSha256) {
-      throw new IntegrationResultConsistencyError("Selected Result bytes changed before hydration completed.");
+      let observed = "malformed Result";
+      try {
+        const value = parseIntegrationResult(bundle.resultText);
+        observed = [value.integration.id, value.adapter.id, value.adapter.version, value.operation.id].join(" / ");
+      } catch { /* An unreadable tuple cannot authorize substitution. */ }
+      throw new IntegrationResultConsistencyError(
+        `Selected Result bytes changed before hydration completed. Expected ${request.expectedResultSha256} · observed ${resultSha256} · ${observed}`);
     }
-    const result = parseIntegrationResult(bundle.resultText);
+    let result;
+    try {
+      result = parseIntegrationResult(bundle.resultText);
+    } catch (error) {
+      throw new IntegrationResultProtocolError([{code:"result.invalid",message:`Invalid Result · observed ${resultSha256} · ${error}`}]);
+    }
     const validation = validateIntegrationResult(result, bundle);
 
     if (!validation.usable) {
@@ -76,6 +87,7 @@ export class IntegrationResultHydrator {
 
     return {
       membership: request.membership,
+      origin: request.origin,
       context: request.context,
       resultPath: bundle.resultPath,
       resultSha256,

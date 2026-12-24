@@ -46,10 +46,10 @@ import { ScenarioWorkspace, ScenarioSources } from "./features/scenarios/Scenari
 import { buildEvidenceUnderstanding } from "./convergence/evidenceUnderstanding";
 import { IntegrationResultHydrator, IntegrationResultConsistencyError, IntegrationResultProtocolError } from "./convergence/IntegrationResultHydrator";
 import { TauriIntegrationGateway } from "./integrations/TauriIntegrationGateway";
-import { parseSelectedIntegrationResult } from "./integrations/result";
+import { exactRequest, freshResult, resultReference, type ExactResult } from "./convergence/resultReference";
 import { EvidenceManifestHydrator, EvidenceManifestProtocolError } from "./convergence/EvidenceManifestHydrator";
 import { TauriEvidenceGateway } from "./convergence/TauriEvidenceGateway";
-import { sha256Utf8 } from "./integrations/sha256";
+
 import { ReplayRequestGuard } from "./convergence/replayRequestGuard";
 import { EvidenceReplayWorkspace } from "./features/evidence/EvidenceReplayWorkspace";
 import {
@@ -87,7 +87,7 @@ function App() {
   const [validationOpen, setValidationOpen] = useState(false);
   const generationRef = useRef(0);
   const workspacePrimaryRef = useRef<HTMLDivElement>(null);
-  const [returnContext,setReturnContext] = useState<{view:MissionWorkspaceView;inspection:Inspection|null;top:number;primaryTop:number}|null>(null);
+  const [returnContext,setReturnContext] = useState<{view:MissionWorkspaceView;inspection:Inspection|null;top:number;primaryTop:number;result?:boolean;selection?:StudioSelection}|null>(null);
   const presentationMemory = useMemo(() => new Map<string,unknown>(), [state.activeSession?.sessionId,state.activeSession?.generation]);
   const membershipKey = `${state.activeSession?.sessionId}:${state.activeSession?.generation}`;
   const projectionAttempts = useMemo(() => new Map<string, Attempt>(), [membershipKey]);
@@ -183,20 +183,24 @@ function App() {
   const integrationGateway = useMemo(() => new TauriIntegrationGateway(), []);
   const integrationHydrator = useMemo(() => new IntegrationResultHydrator(integrationGateway), [integrationGateway]);
   const evidenceHydrator = useMemo(() => new EvidenceManifestHydrator(new TauriEvidenceGateway()), []);
+  const [selectedResult, setSelectedResult] = useState<ExactResult | null>(null);
+  const [resultFailure, setResultFailure] = useState<string | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState<string | null>(null);
   const [evidenceFailure, setEvidenceFailure] = useState<string | null>(null);
   const adviceNavigation = useMemo(() => ({ inspection, view: state.view, selection: state.selection }),
-    [inspection, state.view, state.selection, evidenceBusy, evidenceFailure, scenarioPickerFailure]);
+    [inspection, state.view, state.selection, evidenceBusy, evidenceFailure, resultFailure, scenarioPickerFailure]);
   // Picker and preview failures can precede a slot request. Quarantine retained
   // associations for advice while preserving the original native replay model.
   const advisoryEvidence = useMemo(() => {
-    if (!evidenceBusy && !evidenceFailure && !scenarioPickerFailure) return evidenceModel;
+    if (!evidenceBusy && !resultFailure && !evidenceFailure && !scenarioPickerFailure) return evidenceModel;
     return { ...evidenceModel, failedReads: {
       scenario: !!scenarioPickerFailure || evidenceModel.failedReads.scenario,
-      results: evidenceBusy === "result" || !!evidenceFailure || evidenceModel.failedReads.results,
+      results: evidenceBusy === "result" || !!resultFailure || evidenceModel.failedReads.results,
       evidence: evidenceBusy === "evidence" || !!evidenceFailure || evidenceModel.failedReads.evidence,
     }};
-  }, [evidenceModel, evidenceBusy, evidenceFailure, scenarioPickerFailure]);
+  }, [evidenceModel, evidenceBusy, evidenceFailure, resultFailure, scenarioPickerFailure]);
+  const replayRevision = useRef(0);
+  const cancelReplay = useRef<(() => void) | null>(null);
   const replayGuard = useRef(new ReplayRequestGuard());
   const replayMembership = useRef(state.activeSession);
   replayMembership.current = state.opening ? null : state.activeSession;
@@ -369,57 +373,75 @@ function App() {
     }
   }
 
-  async function chooseReplayResult(sourcePath?:string) {
+  async function chooseReplayResult(sourcePath?:string, exact?: ExactResult, relocate = false) {
     if (!state.activeSession || state.opening) return;
     const ticket = { membership: { sessionId: state.activeSession.sessionId, generation: state.activeSession.generation }, requestToken: createRequestId(state.activeSession.generation) };
+    replayRevision.current++;
+    cancelReplay.current?.();
+    cancelReplay.current = null;
     replayGuard.current.begin(ticket);
     const current = () => replayGuard.current.accepts(ticket, replayMembership.current);
-    setEvidenceBusy("result"); setEvidenceFailure(null);
+    setEvidenceBusy("result");
+    let locator = sourcePath;
     try {
-      const selected = sourcePath ?? await open({ multiple: false, directory: false, title: "Load exact Integration Result", filters: [{ name: "Integration Result", extensions: ["json"] }] });
+      const selected = sourcePath ?? await open({ multiple: false, directory: false,
+        title: relocate ? "Locate identical Result" : "Load exact Integration Result",
+        filters: [{ name: "Integration Result", extensions: ["json"] }] });
       if (!current() || typeof selected !== "string") return;
-      const previewBytes = (await integrationGateway.readResultBundle(selected)).resultText;
-      const preview = parseSelectedIntegrationResult(previewBytes);
-      const expectedResultSha256 = await sha256Utf8(previewBytes);
+      locator = selected;
+      setResultFailure(null);
+      setSelectedResult(exact ?? null);
+      const reference = exact ?? await freshResult(ticket.membership, selected,
+        (await integrationGateway.readResultBundle(selected)).resultText);
       if (!current()) return;
-      const request = {
-        ...ticket,
-        expectedResultSha256,
-        context: { integrationId: preview.integration.id, adapterId: preview.adapter.id, adapterVersion: preview.adapter.version, operationId: preview.operation.id },
-        resultPath: selected,
-      };
+      const request = exactRequest(ticket, reference, selected);
+      setSelectedResult(reference);
+      cancelReplay.current = () => dispatch({type:"INTEGRATION_RESULT_HYDRATION_FAILED", request,
+        failure:{class:"consistency",message:"Read superseded before verification."}});
       dispatch({ type: "INTEGRATION_RESULT_REQUESTED", request });
       try {
         const observation = await integrationHydrator.hydrate(request);
+        if (!current()) return;
+        setSelectedResult({...reference, resultPath:selected});
         dispatch({ type: "INTEGRATION_RESULT_READY", request, observation });
       } catch (error) {
+        if (!current()) return;
         const failure = { class: error instanceof IntegrationResultProtocolError ? "protocol" as const : error instanceof IntegrationResultConsistencyError ? "consistency" as const : "transport" as const, message: errorMessage(error) };
         dispatch({ type: "INTEGRATION_RESULT_HYDRATION_FAILED", request, failure });
         throw error;
       }
-    } catch (error) { if (current()) setEvidenceFailure(errorMessage(error)); } finally { if (current()) setEvidenceBusy(null); }
+    } catch (error) { if (current()) setResultFailure(`${locator ?? "Picker"} · ${errorMessage(error)}`); } finally { if (current()) { cancelReplay.current = null; setEvidenceBusy(null); } }
   }
 
-  async function chooseEvidenceSet(sourcePath?:string) {
+  async function chooseEvidenceSet(sourcePath?:string, expectedManifestSha256?:string) {
     if (!state.activeSession || state.opening) return;
     const ticket = { membership: { sessionId: state.activeSession.sessionId, generation: state.activeSession.generation }, requestToken: createRequestId(state.activeSession.generation) };
+    replayRevision.current++;
+    cancelReplay.current?.();
+    cancelReplay.current = null;
     replayGuard.current.begin(ticket);
     const current = () => replayGuard.current.accepts(ticket, replayMembership.current);
-    setEvidenceBusy("evidence"); setEvidenceFailure(null);
+    let selected: string | null = null;
+    setEvidenceBusy("evidence");
     try {
-      const selected = sourcePath ?? await open({ multiple: false, directory: false, title: "Load retained Evidence Set", filters: [{ name: "Evidence Set", extensions: ["json"] }] });
+      selected = sourcePath ?? await open({ multiple: false, directory: false, title: "Load retained Evidence Set", filters: [{ name: "Evidence Set", extensions: ["json"] }] });
       if (!current() || typeof selected !== "string") return;
-      const request = { ...ticket, targetPath: selected, mode: "replace" as const };
+      setEvidenceFailure(null);
+      const request = { ...ticket, targetPath: selected, expectedManifestSha256, mode: expectedManifestSha256 ? "refresh" as const : "replace" as const };
+      cancelReplay.current = () => dispatch({type:"EVIDENCE_SET_HYDRATION_FAILED", request,
+        failure:{class:"transport",message:"Read superseded before verification."}});
       dispatch({ type: "EVIDENCE_SET_REQUESTED", request });
       try {
       const observation = await evidenceHydrator.hydrate(request);
+      if (!current()) return;
       dispatch({ type: "EVIDENCE_SET_READY", request, observation });
       } catch (error) {
+        if (!current()) return;
         dispatch({ type: "EVIDENCE_SET_HYDRATION_FAILED", request, failure: { class: error instanceof EvidenceManifestProtocolError ? "protocol" : "transport", message: errorMessage(error) } });
         throw error;
       }
-    } catch (error) { if (current()) setEvidenceFailure(errorMessage(error)); }
-    finally { if (current()) setEvidenceBusy(null); }
+    } catch (error) { if (current()) setEvidenceFailure(`${selected} · ${errorMessage(error)}`); }
+    finally { if (current()) { cancelReplay.current = null; setEvidenceBusy(null); } }
   }
 
   async function chooseScenario(sourcePath?:string) {
@@ -467,6 +489,11 @@ function App() {
   }
 
   async function beginOpen(selectedPath: string, isRefresh: boolean) {
+    replayRevision.current++;
+    cancelReplay.current?.();
+    cancelReplay.current = null;
+    setSelectedResult(null);
+    setResultFailure(null);
     replayGuard.current.invalidate();
     setEvidenceBusy(null);
     setEvidenceFailure(null);
@@ -588,7 +615,31 @@ function App() {
   const mission = session.snapshot.mission;
   const isOpeningReplacement = state.opening !== null;
   const selectedEntity = state.selection.subject;
+  function inventoryLoad(load: (path:string)=>Promise<void>) {
+    const revision = replayRevision.current;
+    return async (path:string) => {
+      if (revision === replayRevision.current) await load(path);
+    };
+  }
+  function returnToContext() {
+    if (!returnContext) return;
+    replayRevision.current++;
+    intelligence.reset();
+    if (returnContext.selection) dispatch({type:"INSPECTION_RETURNED",membership:membershipKey,
+      view:returnContext.view,selection:returnContext.selection});
+    else dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});
+    setInspection(returnContext.inspection);
+    const primary = workspacePrimaryRef.current;
+    requestAnimationFrame(()=>{
+      if (!primary || primary !== workspacePrimaryRef.current || !primary.isConnected) return;
+      document.querySelector(".studio-main-surface")?.scrollTo(0,returnContext.top);
+      primary.scrollTo(0,returnContext.primaryTop);
+    });
+    setReturnContext(null);
+  }
   const changeWorkspaceView = (view: MissionWorkspaceView) => {
+    if (returnContext?.result && view !== "evidence") setReturnContext(null);
+    replayRevision.current++;
     workspacePrimaryRef.current?.scrollTo({ top: 0, left: 0 });
     dispatch({ type: "WORKSPACE_VIEW_CHANGED", view });
   };
@@ -736,7 +787,7 @@ function App() {
         }}
         onScenarios={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("scenarios");}}
         onEvidence={()=>{setReturnContext({view:state.view,inspection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,top:document.querySelector(".studio-main-surface")?.scrollTop??0});changeWorkspaceView("evidence");}}
-        canReturn={!!returnContext} onReturnContext={()=>{if(returnContext){intelligence.reset();dispatch({type:"WORKSPACE_VIEW_CHANGED",view:returnContext.view});setInspection(returnContext.inspection);const top=returnContext.top;requestAnimationFrame(()=>{document.querySelector(".studio-main-surface")?.scrollTo(0,top);workspacePrimaryRef.current?.scrollTo(0,returnContext.primaryTop);});setReturnContext(null);}}}
+        canReturn={!!returnContext} onReturnContext={returnToContext}
         disabled={isOpeningReplacement}/>
 
         <div
@@ -744,11 +795,49 @@ function App() {
         >
           <div className={`workspace-primary${state.view === "scenarios" ? " scenario-primary" : ""}`} ref={workspacePrimaryRef}>
             <div className="investigation-result-slot" ref={setResultHost}/>
+            {(state.view === "integrations" || (state.view === "evidence" && returnContext?.result)) &&
+              <div style={{display:state.view === "integrations" ? "contents" : "none"}}>
+              <div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("evidence")}>Browse retained Results and Evidence</button><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button></div><IntegrationsWorkspace key={membershipKey} attempts={projectionAttempts} onOpenResult={reference=>{
+                  setReturnContext({view:state.view, inspection, result:true,selection:state.selection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,
+                    top:document.querySelector(".studio-main-surface")?.scrollTop??0});
+                  changeWorkspaceView("evidence");
+                  void chooseReplayResult(reference.resultPath, reference);
+                }}
+                session={session}
+                lifecycle={lifecycleModel}
+                lifecycleDisabled={isOpeningReplacement}
+                selectedEntity={selectedEntity}
+                onRefreshLifecycle={() => hydrateInstalledLifecycle(session, "refresh")}
+                onCheckProjectLock={checkAdapterProjectLock}
+                onSelectCatalogRelease={selectAdapterCatalogRelease}
+                onInspectEntity={(subject) => {
+                  changeWorkspaceView("explore");
+                  selectEntity(subject,"integrations");
+                }}
+              />
+              </div>}
             {state.view === "evidence" ? (
               <><div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button><button className="secondary-action" onClick={()=>changeWorkspaceView("integrations")}>Installed, desired and registered resources</button></div>
-              <SourceBrowser kind="result" onLoad={chooseReplayResult} disabled={isOpeningReplacement||!!evidenceBusy}/>
-              <SourceBrowser kind="evidence" onLoad={chooseEvidenceSet} disabled={isOpeningReplacement||!!evidenceBusy}/>
-              <EvidenceReplayWorkspace key={`${session.sessionId}:${session.generation}:${evidenceModel.scenario?.sha256 ?? "none"}`} model={evidenceModel} busy={state.opening ? "mission" : evidenceBusy} failure={evidenceFailure}
+              <SourceBrowser kind="result" onLoad={inventoryLoad(chooseReplayResult)} disabled={isOpeningReplacement||!!evidenceBusy}/>
+              <SourceBrowser kind="evidence" onLoad={inventoryLoad(chooseEvidenceSet)} disabled={isOpeningReplacement||!!evidenceBusy}/>
+              {(returnContext?.result || resultFailure || selectedResult || state.evidence.accepted) &&
+              <section className="direct-evidence replay-controls" aria-live="polite">
+                {returnContext?.result && <button className="secondary-action" onClick={returnToContext}>Return to Integration Result</button>}
+                {resultFailure && <p role="alert" className="evidence-failure">{resultFailure}</p>}
+                {selectedResult && <>
+                  <strong>{selectedResult.origin.kind} · {Object.values(selectedResult.context).join(" / ")}</strong>
+                  <p>Expected SHA-256 · {selectedResult.expectedResultSha256} · {selectedResult.resultPath}</p>
+                  <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(selectedResult.resultPath, selectedResult)}>Retry exact Result</button>
+                  <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(undefined, selectedResult, true)}>Locate identical Result</button>
+                </>}
+                {state.evidence.accepted && <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement}
+                  onClick={()=>!evidenceBusy && void chooseEvidenceSet(state.evidence.accepted!.targetPath,state.evidence.accepted!.manifestSha256)}>Refresh exact manifest and references</button>}
+              </section>}
+              <EvidenceReplayWorkspace selectedSha={selectedResult?.expectedResultSha256}
+                onSelect={sha=>{
+                  const r = evidenceModel.results.find(item=>item.sha256===sha);
+                  if (r) void chooseReplayResult(r.locator, resultReference(session,r.result,r.locator,r.sha256,r.origin));
+                }} key={`${session.sessionId}:${session.generation}:${evidenceModel.scenario?.sha256 ?? "none"}`} model={evidenceModel} busy={state.opening ? "mission" : evidenceBusy} failure={evidenceFailure}
                 onChooseResult={()=>void chooseReplayResult()} onChooseEvidence={()=>void chooseEvidenceSet()} /></>
             ) : state.view === "scenarios" ? (
               <div className="scenario-layout"><div className="scenario-surface"><ScenarioSources><SourceBrowser kind="scenario" onLoad={chooseScenario} disabled={isOpeningReplacement||!!scenarioModel.pending} selectedPath={scenarioModel.sourcePath}/></ScenarioSources>
@@ -799,21 +888,7 @@ function App() {
                 }
                 onOpenExplore={() => changeWorkspaceView("explore")}
               />
-            ) : state.view === "integrations" ? (
-              <><div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("evidence")}>Browse retained Results and Evidence</button><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button></div><IntegrationsWorkspace key={membershipKey} attempts={projectionAttempts} onOpenResult={path=>{changeWorkspaceView("evidence");void chooseReplayResult(path);}}
-                session={session}
-                lifecycle={lifecycleModel}
-                lifecycleDisabled={isOpeningReplacement}
-                selectedEntity={selectedEntity}
-                onRefreshLifecycle={() => hydrateInstalledLifecycle(session, "refresh")}
-                onCheckProjectLock={checkAdapterProjectLock}
-                onSelectCatalogRelease={selectAdapterCatalogRelease}
-                onInspectEntity={(subject) => {
-                  changeWorkspaceView("explore");
-                  selectEntity(subject,"integrations");
-                }}
-              /></>
-            ) : (
+            ) : state.view === "integrations" ? null : (
               <>
               <MissionPerspective onNavigate={changeWorkspaceView} onRepresented={reportRepresentation} key={`${session.sessionId}:${session.generation}`} session={session} selected={inspection?.kind === "entity" ? inspection.entity : null} selectedRelation={inspection?.kind === "relation" ? inspection.id : null}
                 onInspect={entity => { inspectUser({kind:"entity",entity}); dispatch({type:"SELECTION_CHANGED",subject:entity,origin:"atlas"}); }}

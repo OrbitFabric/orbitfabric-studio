@@ -324,6 +324,18 @@ test("exact changed COSMOS R1 generation produces all eight generic atom disposi
   assert.equal(model.atoms[5].projections[0].evidence[0].matchedSubjects[1].subject.artifactId, "scenario.accounting");
   assert.equal(JSON.stringify(model).includes('"verdict":"PASS"'), false);
   assert.equal(JSON.stringify(model).includes("executed"), false);
+  assert.equal(model.results[0].scopedEvidence.length,1);
+  // R08: identical artifacts, atom declarations and tuple, different enclosing bytes.
+  const otherSha = createHash("sha256").update(resultText+" ").digest("hex");
+  const other = {...observation,resultSha256:otherSha,bundle:{...observation.bundle,resultText:resultText+" "},
+    scenarioAccounting:{...accounting,resultSha256:otherSha}};
+  const replaced = {contexts:new Map([["cosmos",{accepted:other}]])};
+  const {recomputeEvidenceCorrelations} = require("../../.test-dist/convergence/evidenceSlot.js");
+  const replay = buildEvidenceUnderstanding(scenarioSlot,replaced,recomputeEvidenceCorrelations(evidenceSlot,scenarioSlot,replaced));
+  assert.deepEqual(replay.results[0].scopedEvidence,[]);
+  assert.deepEqual(replay.results[0].evidence,[]);
+  assert.equal(replay.atoms[2].directEvidence.length,1);
+  assert.ok(replay.atoms.every(a=>a.projections[0].availability==="current" && !a.projections[0].evidence.length));
 });
 
 test("generic model preserves zero, one and multiple explicit downstream targets without interpretation", async () => {

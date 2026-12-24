@@ -15,16 +15,20 @@ export class EvidenceManifestHydrator {
 
   async hydrate(request: EvidenceSlotRequest): Promise<EvidenceManifestObservation> {
     const read = await this.gateway.readTextFile(request.targetPath);
+    const manifestSha256 = await sha256Utf8(read.text);
+    if (request.expectedManifestSha256 !== undefined && manifestSha256 !== request.expectedManifestSha256) {
+      throw new EvidenceManifestProtocolError(`Manifest changed · expected ${request.expectedManifestSha256} · observed ${manifestSha256}`);
+    }
     let manifest;
     try {
       manifest = parseEvidenceSetManifest(read.text);
     } catch (error) {
       throw new EvidenceManifestProtocolError(
-        error instanceof Error ? error.message : "Evidence Set manifest is not usable.",
+        `Invalid manifest · observed ${manifestSha256} · ${error}`,
       );
     }
 
-    const manifestSha256 = await sha256Utf8(read.text);
+
     const references = [];
     for (const record of manifest.records) {
       try {

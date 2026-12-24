@@ -37,3 +37,22 @@
 .evidence-workspace pre { max-height: 280px; overflow: auto; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-canvas); color: var(--text-code); white-space: pre-wrap; overflow-wrap: anywhere; }
 .direct-evidence { margin-top: 16px; }
 @media (max-width: 900px) { .evidence-summary { grid-template-columns: 1fr; } .evidence-layout { flex-direction: column; } .evidence-layout > aside { width: 100%; } }
+
+.replay-controls, .result-facts, .producer-details, .evidence-workspace {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.replay-controls button, .evidence-workspace .result-choice {
+  white-space: normal;
+  max-width: 100%;
+  margin: 4px 6px 4px 0;
+  height: auto;
+  text-align: left;
+}
+.result-choice[aria-pressed="true"] { border-color: var(--accent); }
+.exact-result { border-top: 1px solid var(--line-subtle); margin-top: 12px; }
+.result-facts summary, .producer-details summary { cursor:pointer; padding: 6px 0; }
+.result-facts .replay-stage, .producer-details .replay-stage { margin: 4px 0; min-width: 0; }
+.evidence-workspace .evidence-toolbar, .evidence-workspace .evidence-actions,
+.evidence-workspace .replay-heading { flex-wrap:wrap; }
+.evidence-layout > * { min-width:0; max-width:100%; }

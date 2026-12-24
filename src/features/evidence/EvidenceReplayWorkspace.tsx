@@ -1,3 +1,4 @@
+import { ResultFacts } from "./ResultFacts";
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import { useEffect, useState } from "react";
 import type { EvidenceUnderstandingModel, ReplayEvidenceRecord, ReplayProjection } from "../../convergence/evidenceUnderstanding";
@@ -6,12 +7,16 @@ export function EvidenceReplayWorkspace({
   model,
   busy,
   failure,
+  selectedSha,
+  onSelect,
   onChooseResult,
   onChooseEvidence,
 }: {
   model: EvidenceUnderstandingModel;
   busy: string | null;
   failure: string | null;
+  selectedSha?: string;
+  onSelect?: (sha:string)=>void;
   onChooseResult: () => void;
   onChooseEvidence: () => void;
 }) {
@@ -23,6 +28,8 @@ export function EvidenceReplayWorkspace({
   }, [model.atoms, selectedAtomId]);
   const selected = model.atoms.find((atom) => atom.atomId === selectedAtomId) ?? null;
   const scenario = model.scenario;
+  const exact = model.results.find(r=>r.sha256===selectedSha);
+  const manifest = model.evidenceSet;
 
   return <section className="evidence-workspace" aria-label="Evidence Replay">
     <header className="evidence-toolbar">
@@ -32,9 +39,38 @@ export function EvidenceReplayWorkspace({
         <button type="button" className="primary-action" disabled={busy !== null} onClick={onChooseEvidence}>{busy === "evidence" ? "Reading Evidence…" : "Load Evidence Set"}</button>
       </div>
     </header>
-    <p className="evidence-boundary">Replay follows retained identities and explicit correlations. It does not re-execute, simulate, infer timing or invent causality.</p>
+    <p className="evidence-boundary">Load or select a file to establish a new identity. Retry and relocation preserve the original SHA-256. It does not re-execute, simulate, infer timing or invent causality.</p>
     {failure ? <p role="alert" className="evidence-notice evidence-failure">{failure}</p> : null}
-    {!scenario ? <div className="evidence-empty"><h2>Choose a Scenario first</h2><p>The replay root is an exact Core Scenario Declaration.</p></div> : <>
+    {manifest && (model.pending.evidence || model.failedReads.evidence) &&
+      <p className="evidence-boundary">Historical Evidence · all record and reference states below reflect the previous read.</p>}
+    {model.results.length>0 && <section className="direct-evidence">
+      <h2><FamilyLabel family="result">Independent Result identities</FamilyLabel></h2>
+      <p>Retained observations · integrity at read time only. Operation status is not a runtime verdict.</p>
+      {model.results.map(r=><button type="button" className="secondary-action result-choice" key={r.sha256}
+        aria-pressed={r===exact} aria-disabled={!!busy} onClick={()=>{if (!busy) onSelect?.(r.sha256);}}>
+        {r.adapterId}@{r.adapterVersion} · {r.operationId} · {r.sha256}
+        {r.source.startsWith("Historical") && <span> · Historical</span>}
+      </button>)}
+      {exact ? <article className="exact-result" key={exact.sha256}>
+        <p>{exact.source} · {exact.locator}</p>
+        <code>Observed SHA-256 · {exact.sha256}</code>
+        <ResultFacts result={exact.result} origin={exact.origin}/>
+        <p>Scenario accounting · {exact.accounting} {exact.accountingReason} · Dispositions do not measure coverage.</p>
+        <h3>Explicit Result subjects · {exact.evidence.length}</h3>
+        {exact.evidence.map(r=><EvidenceRecord key={r.id} record={r}/>)}
+        <h3>Mapping or artifact subjects · {exact.scopedEvidence.length}</h3>
+        {exact.scopedEvidence.map(r=><EvidenceRecord key={r.id} record={r}/>)}
+        <details><summary>Producer statements</summary><pre>{JSON.stringify(exact.producerStatements,null,2)}</pre></details>
+      </article> : <p>Select an exact retained identity to inspect it.</p>}
+    </section>}
+    {manifest && <section className="direct-evidence">
+      <h2><FamilyLabel family="evidence">Retained Evidence Set</FamilyLabel> · {manifest.id}</h2>
+      <p>{model.pending.evidence ? "Historical · refresh pending" : model.failedReads.evidence ? "Historical · refresh failed" : "Manifest checked at last read"} · Curator {manifest.curator}</p>
+      <code>{manifest.locator} · SHA-256 {manifest.sha256}</code>
+      <p>OBSERVED meaning and verdicts remain producer-owned. Co-membership does not establish pairwise relations.</p>
+      {model.records.map(r=><EvidenceRecord key={r.id} record={r}/>)}
+    </section>}
+    {!scenario ? <div className="evidence-empty"><h2>Scenario atoms unavailable</h2><p>Load a Scenario to examine atom dispositions. Independent Results remain inspectable.</p></div> : <>
       <section className="evidence-summary">
         <div><small>DECLARED</small><strong>{scenario.id}</strong><code title={scenario.sha256}>{shortSha(scenario.sha256)}</code></div>
         <div><small>RESULTS</small><strong>{model.results.length}</strong><span>{model.results.length ? "exact identities loaded" : "unavailable"}</span></div>
@@ -57,10 +93,6 @@ export function EvidenceReplayWorkspace({
         </> : null}</section>
       </div>
     </>}
-    <section className="direct-evidence"><h2><FamilyLabel family="result">Independent Result identities</FamilyLabel></h2><p>Adapter operation results are not Scenario execution states. EXECUTED interpretation is unavailable without a producer contract that declares it.</p>
-      {model.results.map((result) => <details key={result.sha256}><summary>{result.adapterId}@{result.adapterVersion} · {result.operationId}</summary><code>{result.sha256}</code><p>Scenario accounting: {result.accounting}</p><h3>Adapter operation result</h3><pre>{JSON.stringify(result.operationResult, null, 2)}</pre><h3>Producer-owned evidence statements</h3><pre>{JSON.stringify(result.producerStatements, null, 2)}</pre>{result.evidence.map((record) => <EvidenceRecord key={record.id} record={record} />)}</details>)}
-    </section>
-    <section className="direct-evidence"><h2><FamilyLabel family="evidence">Retained Evidence Set records</FamilyLabel></h2><p>OBSERVED meaning and verdicts remain producer-owned. Co-membership does not establish pairwise relations.</p>{model.records.map((record) => <EvidenceRecord key={record.id} record={record} />)}</section>
   </section>;
 }
 
@@ -98,6 +130,7 @@ function EvidenceRecord({ record }: { record: ReplayEvidenceRecord }) {
     <p>{record.producerId} · {record.kind}</p>
     <dl className="evidence-reference"><div><dt>SHA-256</dt><dd><code>{record.sha256}</code></dd></div><div><dt>Path</dt><dd><code>{record.path}</code></dd></div></dl>
     <p>Generic observation / verdict interpretation: unavailable.</p>
+    {record.reference?.sha256 && <code>Observed SHA-256 · {record.reference.sha256}</code>}
     <h4>Explicit subjects matching this view</h4>
     <div className="evidence-subject-summary" aria-label="Matching subject summary">{matchedSubjectSummary.map((item) => <span key={item.key}><code>{item.type}</code><span className={`evidence-state ${item.state}`}>{item.state}</span><strong>{item.count}</strong></span>)}</div>
     <details><summary>Full exact matching subject details · {record.matchedSubjects.length}</summary>
@@ -105,6 +138,10 @@ function EvidenceRecord({ record }: { record: ReplayEvidenceRecord }) {
     </details>
     <h4>All curator-authored subjects (independent assertions)</h4>
     <div className="evidence-subject-summary" aria-label="Curator-authored subject summary">{subjectSummary.map((item) => <span key={item.key}><code>{item.type}</code><span className={`evidence-state ${item.state}`}>{item.state}</span><strong>{item.count}</strong></span>)}</div>
+    {record.subjects.map(({subject,state,reason},i)=><div className="replay-stage" key={i}>
+      <strong>{subject.type} · {state}</strong>
+      {Object.entries(subject).filter(([key])=>key!=="type").map(([key,value])=><code key={key}>{key} · {value}</code>)}
+      <span>{reason}</span></div>)}
     <details><summary>Full exact curator-authored subject JSON · {record.subjects.length}</summary>
       <pre>{JSON.stringify(record.subjects, null, 2)}</pre>
     </details>

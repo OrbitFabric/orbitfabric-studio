@@ -25,6 +25,7 @@ export interface IntegrationOperationContextIdentity {
 export interface IntegrationResultObservation {
   membership: IntegrationGenerationMembership;
   context: IntegrationOperationContextIdentity;
+  origin?: import("./resultReference").ResultOrigin;
   resultPath: string;
   resultSha256: string;
   result: IntegrationResult;
@@ -38,6 +39,7 @@ export interface IntegrationContextRequest {
   membership: IntegrationGenerationMembership;
   requestToken: string;
   context: IntegrationOperationContextIdentity;
+  origin?: import("./resultReference").ResultOrigin;
   resultPath: string;
   expectedResultSha256?: string;
 }

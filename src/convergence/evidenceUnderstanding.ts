@@ -56,6 +56,13 @@ export function buildEvidenceUnderstanding(
     .filter((value): value is IntegrationResultObservation => value !== null)
     .sort((left, right) => left.resultSha256 < right.resultSha256 ? -1 : left.resultSha256 > right.resultSha256 ? 1 : 0);
   const evidence = evidenceSlot.accepted ?? null;
+  const states = new Map([...integrationSlot.contexts.values()].map(item => [item.accepted, item]));
+  function sourceState(observation: IntegrationResultObservation) {
+    const state = states.get(observation);
+    if (state?.pending) return "Historical · read pending";
+    if (state?.hydrationFailure) return "Historical · " + state.hydrationFailure.message;
+    return "Integrity checked at last read";
+  }
 
   const atoms: ReplayAtom[] = loaded ? loaded.atoms.map((atom, index) => ({
     atomId: atom.id,
@@ -72,6 +79,15 @@ export function buildEvidenceUnderstanding(
     atoms,
     results: results.map((result) => ({
       sha256: result.resultSha256,
+      result: result.result,
+      locator: result.resultPath,
+      origin: result.origin ?? {kind:"Retained replay" as const},
+      source: sourceState(result),
+      accountingReason: result.accountingIssue?.reason,
+      scopedEvidence: selectRecords(evidence, subject =>
+        ((subject.type === "integration_mapping" && result.result.mappings.some(m=>m.id===subject.mappingId)) ||
+         (subject.type === "integration_artifact" && result.result.artifacts.some(a=>a.id===subject.artifactId))) &&
+        subject.resultSha256 === result.resultSha256),
       integrationId: result.result.integration.id,
       adapterId: result.result.adapter.id,
       adapterVersion: result.result.adapter.version,
@@ -87,6 +103,7 @@ export function buildEvidenceUnderstanding(
     evidenceSet: evidence ? {
       id: evidence.manifest.evidenceSet.id,
       curator: evidence.manifest.curator.id,
+      locator: evidence.targetPath,
       sha256: evidence.manifestSha256,
       recordCount: evidence.records.length,
     } : null,
