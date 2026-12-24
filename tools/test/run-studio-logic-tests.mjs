@@ -33,6 +33,7 @@ try {
   cpSync("src/features/experience/geometry", join(outDir,"features/experience/geometry"), {recursive:true});
 
   const tests = [
+    "tests/studio-logic/result-continuity.test.mjs",
     "tests/studio-logic/visual-slice.test.mjs",
     "tests/studio-logic/dark-dimmed-preview.test.mjs",
     "tests/studio-logic/ux-second-pass.test.mjs",
