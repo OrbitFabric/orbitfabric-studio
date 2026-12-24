@@ -18,6 +18,7 @@ export interface EvidenceSlotRequest {
   requestToken: string;
   targetPath: string;
   mode: EvidenceRequestMode;
+  expectedManifestSha256?: string;
 }
 
 export type EvidenceHydrationFailureClass = "transport" | "protocol";
@@ -134,6 +135,7 @@ export function acceptEvidenceObservation(
   if (!samePendingRequest(slot.pending, request)) return slot;
   if (
     !sameEvidenceMembership(observation.membership, request.membership) ||
+    (request.expectedManifestSha256 !== undefined && observation.manifestSha256 !== request.expectedManifestSha256) ||
     observation.targetPath !== request.targetPath
   ) {
     return slot;
@@ -297,6 +299,6 @@ function samePendingRequest(
       sameEvidenceMembership(pending.membership, request.membership) &&
       pending.requestToken === request.requestToken &&
       pending.targetPath === request.targetPath &&
-      pending.mode === request.mode,
+      pending.expectedManifestSha256 === request.expectedManifestSha256 && pending.mode === request.mode,
   );
 }

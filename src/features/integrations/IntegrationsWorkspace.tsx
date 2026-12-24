@@ -66,7 +66,10 @@ interface ProfileState {
   validation: IntegrationProfileValidation;
 }
 
+import { resultReference, type ResultOrigin, type ExactResult } from "../../convergence/resultReference";
+
 interface ResultState {
+  origin: ResultOrigin;
   sha256: string;
   result: IntegrationResult;
   bundle: IntegrationBundleRead;
@@ -85,7 +88,7 @@ export function IntegrationsWorkspace({
   onInspectEntity,
   onOpenResult,
 }: {
-  onOpenResult: (path:string)=>void;
+  onOpenResult: (reference: ExactResult)=>void;
   session: MissionSession;
   attempts: Map<string, Attempt>;
   lifecycle: AdapterLifecycleReadModel;
@@ -273,7 +276,7 @@ export function IntegrationsWorkspace({
       if (!validation.usable) {
         throw new Error(validation.issues.map((item) => item.message).join("\n"));
       }
-      setResultState({ result, bundle, assessment: null, sha256 });
+      setResultState({ result, bundle, assessment: null, origin: {kind:"Retained replay"}, sha256 });
     } catch (loadError) {
       if (ticket !== selection.current) return;
       setError(`Last Integration Result could not be loaded: ${errorMessage(loadError)}`);
@@ -485,7 +488,9 @@ export function IntegrationsWorkspace({
         outcome.outcome = "Producer failed";
       } else {
         outcome.outcome = "Accepted Result";
-        setResultState({ result, bundle, assessment, sha256: outcome.resultSha256 });
+        setResultState({ result, bundle, assessment, sha256: outcome.resultSha256,
+          origin: installed ? {kind:"Accepted managed Run", attempt:p.attempt, instanceId}
+            : {kind:"Accepted local Run", attempt:p.attempt} });
         writeAssociation(RESULT_ASSOCIATIONS_KEY + ".sha256", historyKey, outcome.resultSha256);
         writeAssociation(RESULT_ASSOCIATIONS_KEY, historyKey, path);
       }
@@ -748,7 +753,10 @@ export function IntegrationsWorkspace({
             {result ? (
               <>
                 <code className="integration-path">{resultState!.bundle.resultPath} · {resultState!.sha256}</code>
-                <button className="secondary-action" onClick={()=>onOpenResult(resultState!.bundle.resultPath)}>Open this retained Result in Evidence</button>
+                <button className="secondary-action" disabled={!!busy || lifecycleDisabled} onClick={()=>{
+                  setApproval(null);
+                  onOpenResult(resultReference(session, result, resultState!.bundle.resultPath, resultState!.sha256, resultState!.origin));
+                }}>Open this retained Result in Evidence</button>
                 <p className="integration-muted">Producer outcome is not Scenario execution or assessment. The exact retained bytes are revalidated on opening.</p>
                 <div className="integration-grid result-summary">
                   <Fact label="Operation" value={result.operation.id} />

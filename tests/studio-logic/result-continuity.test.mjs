@@ -17,15 +17,88 @@ const path = "/isolated/integration_result.json";
 const bundle = (resultText,resultPath=path) => ({resultText,resultPath,
   artifactChecks:JSON.parse(original).artifacts.map(a=>({artifactId:a.id,contained:true,exists:true,sha256Matches:true}))});
 
-test("R04 baseline path-only preview admits substituted valid same-context bytes", async()=>{
-  const app = readFileSync("src/App.tsx","utf8");
-  assert.ok(app.includes("void chooseReplayResult(path)") && app.includes("expectedResultSha256 = await sha256Utf8(previewBytes)"));
-  const gateway = {readResultBundle:async()=>bundle(changed)};
-  const previewBytes = (await gateway.readResultBundle(path)).resultText;
-  const preview = parseSelectedIntegrationResult(previewBytes);
-  const context = {integrationId:preview.integration.id,adapterId:preview.adapter.id,adapterVersion:preview.adapter.version,operationId:preview.operation.id};
-  const request = {...ticket,context,resultPath:path,expectedResultSha256:sha(previewBytes)};
-  const hydrate = new IntegrationResultHydrator(gateway);
-  assert.notEqual((await hydrate.hydrate(request)).resultSha256,sha(original));
-  await assert.rejects(hydrate.hydrate({...request,expectedResultSha256:sha(original)}),/changed/);
+const {freshResult,exactRequest,resultReference} = require("../../.test-dist/convergence/resultReference.js");
+const {emptyIntegrationSlot,reduceIntegrationSlot,getIntegrationContext} = require("../../.test-dist/convergence/integrationSlot.js");
+const {EvidenceManifestHydrator} = require("../../.test-dist/convergence/EvidenceManifestHydrator.js");
+const {ReplayRequestGuard} = require("../../.test-dist/convergence/replayRequestGuard.js");
+const origin = {kind:"Accepted managed Run",attempt:"attempt-A",instanceId:"instance-A"};
+const ref = resultReference(membership,parseSelectedIntegrationResult(original),path,sha(original),origin);
+const request = exactRequest(ticket,ref);
+const read = text => new IntegrationResultHydrator({readResultBundle:async locator=>bundle(text,locator)});
+test("R04 pre-read substitution and preview mutation cannot reset original SHA",async()=>{
+  for (const selected of [ref,await freshResult(membership,path,original)]) {
+    await assert.rejects(read(changed).hydrate(exactRequest(ticket,selected)),new RegExp(sha(original)+".*"+sha(changed)));
+  }
+  const fresh = await freshResult(membership,path,changed);
+  const accepted = await read(changed).hydrate(exactRequest(ticket,fresh));
+  assert.equal(accepted.resultSha256,sha(changed));
+  assert.deepEqual(accepted.origin,{kind:"Retained replay"});
+  await assert.rejects(read(original).hydrate({...request,context:{...ref.context,operationId:"other"}}),/expected/);
+});
+test("R05 pending, missing, malformed, wrong relocation, restored and moved bytes",async()=>{
+  const ready = await read(original).hydrate(request);
+  let slot = emptyIntegrationSlot();
+  function apply(type,extra={}) {
+    slot=reduceIntegrationSlot(slot,membership,{type,request,...extra});
+    return getIntegrationContext(slot,ref.context);
+  }
+  apply("requested");
+  apply("ready",{observation:ready});
+  for (const reader of [new IntegrationResultHydrator({readResultBundle:async()=>{throw Error("unreadable")}}),read("{"),read(changed)]) {
+    assert.equal(apply("requested").accepted,ready);
+    await assert.rejects(reader.hydrate(request),error=>{
+      const failure={class:"transport",message:error.message};
+      const state=apply("hydration_failed",{failure});
+      return state.accepted===ready && state.hydrationFailure===failure;
+    });
+  }
+  await assert.rejects(freshResult(membership,path,"{"),/Invalid Result/);
+  const moved=exactRequest(ticket,ref,"/moved");
+  await assert.rejects(read(changed).hydrate(moved),/changed/);
+  for (const r of [request,moved]) {
+    const observation=await read(original).hydrate(r);
+    assert.equal(observation.resultPath,r.resultPath);
+    assert.equal(observation.origin,origin);
+    assert.equal(observation.resultSha256,ref.expectedResultSha256);
+  }
+});
+test("R06 delayed A cannot replace B or cross generation",async()=>{
+  const guard=new ReplayRequestGuard();
+  guard.begin(ticket);
+  let resume;
+  const delayed=new IntegrationResultHydrator({readResultBundle:()=>new Promise(resolve=>{resume=resolve})}).hydrate(request);
+  let slot=reduceIntegrationSlot(emptyIntegrationSlot(),membership,{type:"requested",request});
+  const b=exactRequest({...ticket,requestToken:"B"},await freshResult(membership,path,changed));
+  guard.begin(b);
+  slot=reduceIntegrationSlot(slot,membership,{type:"requested",request:b});
+  slot=reduceIntegrationSlot(slot,membership,{type:"ready",request:b,observation:await read(changed).hydrate(b)});
+  resume(bundle(original));
+  const observation=await delayed;
+  assert.equal(reduceIntegrationSlot(slot,membership,{type:"ready",request,observation}),slot);
+  assert.equal(getIntegrationContext(slot,b.context).accepted.resultSha256,sha(changed));
+  assert.ok(!guard.accepts(ticket,membership));
+  const next={...membership,generation:2};
+  assert.ok(!guard.accepts(b,next));
+  assert.equal(reduceIntegrationSlot(slot,next,{type:"requested",request}),slot);
+  assert.throws(()=>exactRequest({...ticket,membership:next},ref),/generation/);
+});
+test("R08 manifest exact refresh rejects substitution before references, restore succeeds",async()=>{
+  const manifest=fixture("evidence-set.json");
+  const expectedManifestSha256="75d08de8486b715d381f7d8d3a2a74d2a88ef25a0317a42ead4efd1dbd9f3252";
+  assert.equal(sha(manifest),expectedManifestSha256);
+  let text=manifest+" ", status="missing", reads=0;
+  const reader=new EvidenceManifestHydrator({readTextFile:async path=>({path,text}),
+    readRetainedReference:async r=>{
+      reads++;
+      assert.equal(r.parentSha256,sha(text));
+      return {status,path:r.relativePath,sha256:status==="verified"?sha(fixture(r.relativePath)):null,text:null,reason:null};
+    }});
+  const refresh={...ticket,mode:"refresh",targetPath:"manifest",expectedManifestSha256};
+  await assert.rejects(reader.hydrate(refresh),new RegExp(sha(text)));
+  assert.equal(reads,0);
+  assert.equal((await reader.hydrate({...refresh,mode:"replace",expectedManifestSha256:undefined})).manifestSha256,sha(text));
+  text=manifest;
+  for (status of ["missing","digest_mismatch","verified"]) {
+    assert.deepEqual((await reader.hydrate(refresh)).references.map(r=>r.status),[status,status]);
+  }
 });
