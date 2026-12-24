@@ -102,3 +102,26 @@ test("R08 manifest exact refresh rejects substitution before references, restore
     assert.deepEqual((await reader.hydrate(refresh)).references.map(r=>r.status),[status,status]);
   }
 });
+
+test("R07 producer failure, warning and resolutions render independently of Scenario",async()=>{
+  const React=require("react");
+  const {renderToStaticMarkup}=require("react-dom/server");
+  const {EvidenceReplayWorkspace}=require("../../.test-dist/features/evidence/EvidenceReplayWorkspace.js");
+  const {buildEvidenceUnderstanding}=require("../../.test-dist/convergence/evidenceUnderstanding.js");
+  const raw=JSON.parse(original);
+  raw.result="failed";
+  const sources=[{domain:"commands",id:"payload.stop_acquisition"}];
+  raw.diagnostics=[{id:"d",owner:"test-owner",producer:"adapter",phase:"projection",severity:"WARNING",
+    code:"W-01",message:"Fixture warning",sources,targets:[],profile_bindings:[]}];
+  raw.resolutions=[{id:"r",property:"mode",origin:"test-origin",sources,mapping:raw.mappings[0].id,binding:null,value:"A"}];
+  const text=JSON.stringify(raw);
+  const observed=await read(text).hydrate(exactRequest(ticket,await freshResult(membership,path,text)));
+  for (const state of ["unavailable","unsupported"]) {
+    const accepted={...observed,accountingIssue:{state,reason:"No generic interpretation"}};
+    const model=buildEvidenceUnderstanding({},{contexts:new Map([["lane",{accepted}]])},{});
+    const html=renderToStaticMarkup(React.createElement(EvidenceReplayWorkspace,{model,selectedSha:sha(text),busy:null}));
+    for(const fact of ["Producer failed","WARNING","W-01","Fixture warning","test-owner","test-origin","payload.stop_acquisition","Scenario accounting · "+state]) assert.ok(html.includes(fact),fact);
+    assert.ok(!html.includes("Accepted managed Run"));
+    assert.deepEqual(model.atoms,[]);
+  }
+});

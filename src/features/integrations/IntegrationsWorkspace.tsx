@@ -1,3 +1,4 @@
+import { ResultFacts, ProducerDetails } from "../evidence/ResultFacts";
 import { checkProvenance, checkSources, classifyTransport, consentFor, selectionLifetime,
   type Attempt, type Preparation, type ProjectionContext } from "../../integrations/prepared";
 import { SourceBrowser } from "../experience/SourceInventory";
@@ -486,6 +487,7 @@ export function IntegrationsWorkspace({
       outcome.detail = result.diagnostics.map(d => d.code + " · " + d.message).join("\n");
       if (result.result === "failed") {
         outcome.outcome = "Producer failed";
+        outcome.producerFailure = {diagnostics:result.diagnostics,resolutions:result.resolutions};
       } else {
         outcome.outcome = "Accepted Result";
         setResultState({ result, bundle, assessment, sha256: outcome.resultSha256,
@@ -747,8 +749,13 @@ export function IntegrationsWorkspace({
               <details><summary>Preparation, invocation and diagnostics</summary>
                 <pre>{JSON.stringify(attempt, null, 2)}</pre>
               </details>
+              {attempt.producerFailure && <ProducerDetails result={attempt.producerFailure}/>}
               <p>Regenerate Core Input Set to prepare a new attempt.</p>
             </div>}
+            {attempt && attempt.outcome !== "Accepted Result" && !result &&
+              readAssociation(RESULT_ASSOCIATIONS_KEY, historyKey) &&
+              <button className="secondary-action" disabled={!!busy || lifecycleDisabled}
+                onClick={()=>void loadAssociatedResult(descriptor)}>Inspect previous accepted Result · retained history</button>}
             <CardTitle family="result" title={resultState?.assessment ? "Result inspection" : "Retained history"} status={result?.result ?? "none"} />
             {result ? (
               <>
@@ -767,6 +774,7 @@ export function IntegrationsWorkspace({
                 {resultState?.assessment && !resultState.assessment.valid ? (
                   <div className="integration-bad">Protocol / integrity issues are present for this run.</div>
                 ) : null}
+                <ResultFacts key={resultState!.sha256} result={result} origin={resultState!.origin}/>
                 <CapabilityComparison descriptor={descriptor} operationId={result.operation.id} result={result} />
                 <Artifacts result={result} bundle={resultState!.bundle} />
                 <Coverage result={result} />

@@ -35,6 +35,7 @@ export type Outcome = "Preparation rejected" | "Process failure" | "Producer fai
   "Invalid Result" | "Accepted Result";
 
 export type Attempt = {
+  producerFailure?: Pick<IntegrationResult,"diagnostics"|"resolutions">;
   outcome: Outcome;
   detail: string;
   preparation: Preparation;
