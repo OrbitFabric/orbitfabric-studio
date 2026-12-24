@@ -39,14 +39,17 @@ export function EvidenceReplayWorkspace({
         <button type="button" className="primary-action" disabled={busy !== null} onClick={onChooseEvidence}>{busy === "evidence" ? "Reading Evidence…" : "Load Evidence Set"}</button>
       </div>
     </header>
-    <p className="evidence-boundary">Replay follows retained identities and explicit correlations. It does not re-execute, simulate, infer timing or invent causality.</p>
+    <p className="evidence-boundary">Load or select a file to establish a new identity. Retry and relocation preserve the original SHA-256. It does not re-execute, simulate, infer timing or invent causality.</p>
     {failure ? <p role="alert" className="evidence-notice evidence-failure">{failure}</p> : null}
+    {manifest && (model.pending.evidence || model.failedReads.evidence) &&
+      <p className="evidence-boundary">Historical Evidence · all record and reference states below reflect the previous read.</p>}
     {model.results.length>0 && <section className="direct-evidence">
       <h2><FamilyLabel family="result">Independent Result identities</FamilyLabel></h2>
       <p>Retained observations · integrity at read time only. Operation status is not a runtime verdict.</p>
       {model.results.map(r=><button type="button" className="secondary-action result-choice" key={r.sha256}
-        aria-pressed={r===exact} disabled={!!busy} onClick={()=>onSelect?.(r.sha256)}>
+        aria-pressed={r===exact} aria-disabled={!!busy} onClick={()=>{if (!busy) onSelect?.(r.sha256);}}>
         {r.adapterId}@{r.adapterVersion} · {r.operationId} · {r.sha256}
+        {r.source.startsWith("Historical") && <span> · Historical</span>}
       </button>)}
       {exact ? <article className="exact-result" key={exact.sha256}>
         <p>{exact.source} · {exact.locator}</p>

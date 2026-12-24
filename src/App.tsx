@@ -385,7 +385,7 @@ function App() {
     let locator = sourcePath;
     try {
       const selected = sourcePath ?? await open({ multiple: false, directory: false,
-        title: relocate ? "Locate identical Result" : "Load a new Integration Result",
+        title: relocate ? "Locate identical Result" : "Load exact Integration Result",
         filters: [{ name: "Integration Result", extensions: ["json"] }] });
       if (!current() || typeof selected !== "string") return;
       locator = selected;
@@ -827,11 +827,11 @@ function App() {
                 {selectedResult && <>
                   <strong>{selectedResult.origin.kind} · {Object.values(selectedResult.context).join(" / ")}</strong>
                   <p>Expected SHA-256 · {selectedResult.expectedResultSha256} · {selectedResult.resultPath}</p>
-                  <button className="secondary-action" disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>void chooseReplayResult(selectedResult.resultPath, selectedResult)}>Retry exact Result</button>
-                  <button className="secondary-action" disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>void chooseReplayResult(undefined, selectedResult, true)}>Locate identical Result</button>
+                  <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(selectedResult.resultPath, selectedResult)}>Retry exact Result</button>
+                  <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(undefined, selectedResult, true)}>Locate identical Result</button>
                 </>}
-                {state.evidence.accepted && <button className="secondary-action" disabled={!!evidenceBusy || isOpeningReplacement}
-                  onClick={()=>void chooseEvidenceSet(state.evidence.accepted!.targetPath,state.evidence.accepted!.manifestSha256)}>Refresh exact manifest and references</button>}
+                {state.evidence.accepted && <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement}
+                  onClick={()=>!evidenceBusy && void chooseEvidenceSet(state.evidence.accepted!.targetPath,state.evidence.accepted!.manifestSha256)}>Refresh exact manifest and references</button>}
               </section>}
               <EvidenceReplayWorkspace selectedSha={selectedResult?.expectedResultSha256}
                 onSelect={sha=>{
