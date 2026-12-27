@@ -582,187 +582,409 @@ export function IntegrationsWorkspace({
 
   return (
     <div className="integrations-workspace">
-      {error && <pre className="integration-error" role="alert">{error}</pre>}
+      {error && (
+        <pre className="integration-error" role="alert">
+          {error}
+        </pre>
+      )}
       <div className="eng-grid">
         <aside className="eng-panel eng-stack">
           <h2>Installed instances</h2>
-          {lifecycle.installed.map(({installed: item, verification}) =>
-            <button className="eng-choice" key={item.instanceId} aria-pressed={item.instanceId === instanceId}
-              title={item.instanceId} onClick={() => {setSelectedPath(null); setInstanceId(item.instanceId);}}>
-              <FamilyLabel family="subsystem">{item.sourceCoordinate.name} · {item.releaseVersion}</FamilyLabel>
-              <code>{abbreviated(item.instanceId)}</code>
-              <small>{verified(verification.value, item.instanceId) ? "Verified at read" : "Verification " + verification.availability}</small>
-            </button>)}
-          <label>Installed instance
-            <select aria-label="Installed instance" value={instanceId} onChange={event => {
-              setSelectedPath(null);
-              setInstanceId(event.target.value);
-            }}>
-              <option value="">Choose from Core inventory</option>
-              {lifecycle.installed.map(item => <option key={item.installed.instanceId} value={item.installed.instanceId}>
-                {item.identity.display} · {item.installed.instanceId}
-              </option>)}
+          {lifecycle.installed.map(({ installed: item, verification }) => (
+            <button
+              className="eng-choice"
+              key={item.instanceId}
+              aria-label={item.sourceCoordinate.name + " " + item.releaseVersion + " · " + item.instanceId}
+              aria-pressed={item.instanceId === instanceId}
+              title={item.instanceId}
+              onClick={() => {
+                setSelectedPath(null);
+                setInstanceId(item.instanceId);
+              }}
+            >
+              <FamilyLabel family="subsystem">
+                {item.sourceCoordinate.name} · {item.releaseVersion}
+              </FamilyLabel>
+              <code>
+                {lifecycle.installed.some(
+                  (other) =>
+                    other.installed !== item &&
+                    abbreviated(other.installed.instanceId) === abbreviated(item.instanceId),
+                )
+                  ? item.instanceId
+                  : abbreviated(item.instanceId)}
+              </code>
+              <small>
+                {verified(verification.value, item.instanceId)
+                  ? "Verified at read"
+                  : "Verification " + verification.availability}
+              </small>
+            </button>
+          ))}
+          <details>
+            <summary>All instance IDs</summary>
+            <select
+              aria-label="Installed instance"
+              value={instanceId}
+              onChange={(event) => {
+                setSelectedPath(null);
+                setInstanceId(event.target.value);
+              }}
+            >
+              <option value="">Choose instance</option>
+              {lifecycle.installed.map(({ installed: item }, index) => (
+                <option key={item.instanceId} value={item.instanceId}>
+                  {index + 1} · {abbreviated(item.instanceId)}
+                </option>
+              ))}
             </select>
-          </label>
+            {lifecycle.installed.map(({ installed: item }, index) => (
+              <Identity
+                key={item.instanceId}
+                label={String(index + 1) + " · " + item.sourceCoordinate.name}
+                value={item.instanceId}
+              />
+            ))}
+          </details>
           <h2>Lifecycle</h2>
           <span>Inventory · {lifecycle.inventory.availability}</span>
           <span>Project lock · {lifecycle.projectLock.availability}</span>
           <span>Desired · {lifecycle.projectLock.value ? lifecycle.desired.length : "unknown"}</span>
           <span>Catalog · {lifecycle.catalog.availability}</span>
-          <button className="secondary-action" onClick={() => disclose("lifecycle")}>Review lifecycle</button>
-          <button className="secondary-action" onClick={() => disclose("local-packages")}>Local references · {entries.length}</button>
+          <button className="secondary-action" onClick={() => disclose("lifecycle")}>
+            Review lifecycle
+          </button>
+          <button className="secondary-action" onClick={() => disclose("local-packages")}>
+            Local references · {entries.length}
+          </button>
         </aside>
         <section className="eng-panel eng-stack eng-prep">
-          <h1 id="projection" tabIndex={-1}>Integration &amp; Projection</h1>
-          {instanceId && !eligible && <p role="alert">Instance unavailable or verification incomplete. Refresh installed state.</p>}
-          {descriptor ? <>
-              <label>
+          <h1 id="projection" tabIndex={-1}>
+            Integration &amp; Projection
+          </h1>
+          {instanceId && !eligible && (
+            <p role="alert">Instance unavailable or verification incomplete. Refresh installed state.</p>
+          )}
+          {descriptor ? (
+            <>
+              <label className="eng-inline">
                 Advertised operation
-                <select value={operationId} disabled={!!busy} onChange={(event) => { resetBinding(); setOperationId(event.target.value); }}>
+                <select
+                  value={operationId}
+                  disabled={!!busy}
+                  onChange={(event) => {
+                    resetBinding();
+                    setOperationId(event.target.value);
+                  }}
+                >
                   {descriptor.operations.map((operation) => (
-                    <option key={operation.id} value={operation.id}>{operation.id}</option>
+                    <option key={operation.id} value={operation.id}>
+                      {operation.id}
+                    </option>
                   ))}
                 </select>
               </label>
 
-            <h2>Preparation inputs</h2>
-            <div className="eng-inputs">
-          <section className="integration-card">
-            <CardTitle family="payload" title="Core Input Set" status={compatibility?.state ?? "not prepared"} />
-            <button className="secondary-action" type="button" onClick={prepareCoreInput} disabled={busy !== null}>
-              {busy === "input" ? "Preparing…" : inputSet ? "Regenerate Core Input Set" : "Prepare Core Input Set"}
-            </button>
-            {inputSet ? <details><summary>Input identity</summary><code>{inputSet.inputSetSha256}</code><CoreInputFacts inputSet={inputSet} compatibility={compatibility} /></details> : null}
-          </section>
+              <h2>Preparation inputs</h2>
+              <div className="eng-inputs">
+                <section className="integration-card">
+                  <CardTitle
+                    family="payload"
+                    title="Core Input Set"
+                    status={compatibility?.state ?? "not prepared"}
+                  />
+                  <button
+                    className="secondary-action"
+                    type="button"
+                    onClick={prepareCoreInput}
+                    disabled={busy !== null}
+                  >
+                    {busy === "input"
+                      ? "Preparing…"
+                      : inputSet
+                        ? "Regenerate Core Input Set"
+                        : "Prepare Core Input Set"}
+                  </button>
+                  {inputSet ? (
+                    <details>
+                      <summary>Input identity</summary>
+                      <code>{inputSet.inputSetSha256}</code>
+                      <CoreInputFacts inputSet={inputSet} compatibility={compatibility} />
+                    </details>
+                  ) : null}
+                </section>
 
-          <section className="integration-card">
-            <CardTitle
-              family="result" title="Projection Profile"
-              status={profile ? profile.validation.valid ? "schema valid" : profile.validation.status : "not associated"}
-            />
-            <div className="integration-row">
-              <button className="secondary-action" type="button" onClick={chooseProfile} disabled={busy !== null}>
-                {busy === "profile" ? "Reading…" : profile ? "Change Profile" : "Associate Profile"}
-              </button>
-              {profile ? <code className="integration-path" title={profile.document.path}>{profile.document.path.split(/[\\/]/).pop()}</code> : null}
-            </div>
-            {profile ? <details open={!profile.validation.valid}><summary>Profile identity</summary><code>{profile.document.sha256}</code><ProfileFacts profile={profile} /></details> : null}
-          </section>
+                <section className="integration-card">
+                  <CardTitle
+                    family="result"
+                    title="Projection Profile"
+                    status={
+                      profile
+                        ? profile.validation.valid
+                          ? "schema valid"
+                          : profile.validation.status
+                        : "not associated"
+                    }
+                  />
+                  <div className="integration-row">
+                    <button
+                      className="secondary-action"
+                      type="button"
+                      onClick={chooseProfile}
+                      disabled={busy !== null}
+                    >
+                      {busy === "profile" ? "Reading…" : profile ? "Change Profile" : "Associate Profile"}
+                    </button>
+                    {profile ? (
+                      <code className="integration-path" title={profile.document.path}>
+                        {profile.document.path.split(/[\\/]/).pop()}
+                      </code>
+                    ) : null}
+                  </div>
+                  {profile ? (
+                    <details open={!profile.validation.valid}>
+                      <summary>Profile identity</summary>
+                      <code>{profile.document.sha256}</code>
+                      <ProfileFacts profile={profile} />
+                    </details>
+                  ) : null}
+                </section>
 
-            {operation?.inputRequirements.length ? <div className="integration-card projection-binding"
-              onClickCapture={event => {
-                if ((event.target as Element).closest(".source-candidate")) resetBinding();
-              }}>
-              <CardTitle family="scenario" title="Scenario" status={bound ? "bound" : "required"} />
-              <details><summary>Scenario sources</summary>
-              <SourceBrowser kind="scenario" onLoad={selectScenario} disabled={!!busy} selectedPath={candidate?.path} /></details>
-              {candidate && <>
-                <details><summary>{candidate.id}</summary><code>{candidate.path}</code>
-                <code className="integration-path">{candidate.sha256}</code></details>
-                <button className="secondary-action" disabled={!!busy} onClick={() => {
-                  setBound(bound ? null : candidate);
-                  setApproval(null);
-                }}>{bound ? "Unbind Scenario" : "Bind Scenario"}</button>
-              </>}
-              <p role="status">{bound ? "Scenario bound to this operation" : "No execution input bound"}</p>
-            </div> : null}
-            </div>
-            <div className="eng-operation" style={{marginInline: operation?.inputRequirements.length ? "16%" : "24%"}}><FamilyLabel family="relation">{operationId}</FamilyLabel></div>
-            <span>Required roles · {operation?.inputRequirements.map(item => item.role).join(", ") || "none"}</span>
-            <div className="eng-output">
-              <label>
-                Output root
-                <div className="integration-row compact">
-                  <input readOnly value={outputDir} title={outputDir || undefined} placeholder="Choose an explicit output directory" />
-                  <button className="secondary-action" type="button" disabled={!!busy} onClick={chooseOutputDirectory}>Choose</button>
-                </div>
-              </label>
-            </div>
-            <strong>Target runtime · NOT_RUN</strong>
-            {preparation && <details className="projection-review">
-              <summary>Review exact preparation · {preparation.attempt}</summary>
-              <Identity label="Destination" value={preparation.outputDir}/><Identity label="Profile" value={preparation.profile.path}/><Identity label="Input manifest" value={preparation.inputManifest}/><pre>{JSON.stringify(preparation, null, 2)}</pre>
-            </details>}
-
-            <div className="execution-trust">
-              <div>
-                <strong>{installed ? "Core-managed endpoint" : "Legacy local execution · unverified"}</strong>
-                <span role="status">{busy === "execution" ? "Projection pending" : authorization ? "Authorized" : revision ? "Consent required" : "Not authorized · prepare inputs and destination"}</span>
-                <small>{installed ? "Only this Core instance and preparation will be authorized." :
-                  "This local command can resolve through PATH. Registration does not verify it."}</small>
+                {operation?.inputRequirements.length ? (
+                  <div
+                    className="integration-card projection-binding"
+                    onClickCapture={(event) => {
+                      if ((event.target as Element).closest(".source-candidate")) resetBinding();
+                    }}
+                  >
+                    <CardTitle family="scenario" title="Scenario" status={bound ? "bound" : "required"} />
+                    <details open={!candidate}>
+                      <summary>Scenario sources</summary>
+                      <SourceBrowser
+                        kind="scenario"
+                        onLoad={selectScenario}
+                        disabled={!!busy}
+                        selectedPath={candidate?.path}
+                      />
+                    </details>
+                    {candidate && (
+                      <>
+                        <details>
+                          <summary>{candidate.id.replaceAll("_", " ")}</summary>
+                          <code>{candidate.id}</code>
+                          <code>{candidate.path}</code>
+                          <code className="integration-path">{candidate.sha256}</code>
+                        </details>
+                        <button
+                          className="secondary-action"
+                          disabled={!!busy}
+                          onClick={() => {
+                            setBound(bound ? null : candidate);
+                            setApproval(null);
+                          }}
+                        >
+                          {bound ? "Unbind Scenario" : "Bind Scenario"}
+                        </button>
+                      </>
+                    )}
+                    {!bound && <p role="status">No execution input bound</p>}
+                  </div>
+                ) : null}
               </div>
-              <button
-                className={authorization ? "secondary-action" : "primary-action"}
-                type="button"
-                disabled={!revision || busy !== null}
-                onClick={() => setApproval(authorization ? null : revision)}
+              <div
+                className="eng-operation"
+                style={{ marginInline: operation?.inputRequirements.length ? "16%" : "24%" }}
               >
-                {authorization ? "Revoke authorization" : "Authorize adapter execution"}
-              </button>
-            </div>
-            <div className="integration-run-row">
-              <RunReadiness
-                compatibility={compatibility}
-                profile={profile}
-                authorization={authorization}
-                inputManifestPath={inputManifestPath}
-                outputDir={outputDir}
-              />
-              <button className="primary-action" type="button" disabled={!canRun} onClick={runOperation}>
-                {busy === "execution" ? "Running…" : `Run ${operationId || "operation"}`}
-              </button>
-            </div>
-
-          </> : <p>Select an exact verified installation or review a separate local reference to prepare a projection.</p>}
+                <FamilyLabel family="relation">{operationId}</FamilyLabel>
+              </div>
+              <small>
+                Required roles · {operation?.inputRequirements.map((item) => item.role).join(", ") || "none"}
+              </small>
+              <div className="eng-output">
+                <label className="eng-inline">
+                  Output root
+                  <div className="integration-row compact">
+                    <input
+                      readOnly
+                      value={outputDir}
+                      title={outputDir || undefined}
+                      placeholder="Choose an explicit output directory"
+                    />
+                    <button
+                      className="secondary-action"
+                      type="button"
+                      disabled={!!busy}
+                      onClick={chooseOutputDirectory}
+                    >
+                      Choose
+                    </button>
+                  </div>
+                </label>
+              </div>
+              <div className="eng-line">
+                <strong>Target runtime · NOT_RUN</strong>
+                {preparation && (
+                  <details className="projection-review">
+                    <summary>Review exact preparation</summary>
+                    <Identity label="Attempt" value={preparation.attempt} />
+                    <Identity label="Destination" value={preparation.outputDir} />
+                    <Identity label="Profile" value={preparation.profile.path} />
+                    <Identity label="Input manifest" value={preparation.inputManifest} />
+                    <pre>{JSON.stringify(preparation, null, 2)}</pre>
+                  </details>
+                )}
+              </div>
+              <div className="execution-trust">
+                <div>
+                  <strong>{installed ? "Core-managed endpoint" : "Legacy local execution · unverified"}</strong>
+                  <span role="status">
+                    {busy === "execution"
+                      ? "Projection pending"
+                      : authorization
+                        ? "Authorized"
+                        : revision
+                          ? "Consent required"
+                          : "Not authorized · prepare inputs and destination"}
+                  </span>
+                  <small>
+                    {installed
+                      ? "Only this Core instance and preparation will be authorized."
+                      : "This local command can resolve through PATH. Registration does not verify it."}
+                  </small>
+                </div>
+                <button
+                  className={authorization ? "secondary-action" : "primary-action"}
+                  type="button"
+                  disabled={!revision || busy !== null}
+                  onClick={() => setApproval(authorization ? null : revision)}
+                >
+                  {authorization ? "Revoke authorization" : "Authorize adapter execution"}
+                </button>
+              </div>
+              <div className="integration-run-row">
+                <RunReadiness
+                  compatibility={compatibility}
+                  profile={profile}
+                  authorization={authorization}
+                  inputManifestPath={inputManifestPath}
+                  outputDir={outputDir}
+                />
+                <button className="primary-action" type="button" disabled={!canRun} onClick={runOperation}>
+                  {busy === "execution" ? "Running…" : `Run ${operationId || "operation"}`}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p>
+              Select an exact verified installation or review a separate local reference to prepare a projection.
+            </p>
+          )}
         </section>
         <Inspector title={installed?.sourceCoordinate.name ?? descriptor?.integrationId ?? "No selection"}>
-          <Identity label="Session Core" value={session.core.orbitfabricVersion}/>
-          <code>{session.core.resolvedExecutable}</code>
-          {installed && managed && <>
-            <Identity label="Release" value={installed.releaseVersion}/>
-            <Identity label="Instance" value={installed.instanceId}/>
-            <Identity label="Manifest SHA-256" value={installed.manifestSha256}/>
-            <Identity label="Managed endpoint" value={installed.executionArgvPrefix.join(" ")}/>
-            <strong>{eligible ? "Verified instance" : "Not eligible"}</strong>
-            <p>Catalog selection · {managed.catalogSelection ? "exact release" : "none for this release"}</p>
-            <p className="eng-caution">Integrity is not authentication.</p>
-            <span>{installed.acceptancePolicy}</span>
-            {installed.acceptanceWarnings.map((warning,i) => <p key={i}>{warning}</p>)}
-          </>}
-          {!instanceId && descriptor && <Identity label="Unverified local command" value={descriptor.execution.argvPrefix.join(" ")}/>}
-          {descriptor && <details><summary>Read exact details</summary><PackageFacts descriptor={descriptor}/></details>}
+          <Identity label="Session Core" value={session.core.orbitfabricVersion} />
+          <details>
+            <summary>Core executable</summary>
+            <code>{session.core.resolvedExecutable}</code>
+          </details>
+          {installed && managed && (
+            <>
+              <Identity label="Release" value={installed.releaseVersion} />
+              <Identity label="Instance" value={installed.instanceId} />
+              <Identity label="Manifest SHA-256" value={installed.manifestSha256} />
+              <details>
+                <summary>Managed endpoint</summary>
+                <code>{installed.executionArgvPrefix.join(" ")}</code>
+              </details>
+              <strong>{eligible ? "Verified instance" : "Not eligible"}</strong>
+              <p>Catalog selection · {managed.catalogSelection ? "exact release" : "none for this release"}</p>
+              <p className="eng-caution">Integrity is not authentication.</p>
+              <span>{installed.acceptancePolicy}</span>
+              <details>
+                <summary>Acceptance warnings · {installed.acceptanceWarnings.length}</summary>
+                {installed.acceptanceWarnings.map((warning, i) => (
+                  <p key={i}>{warning}</p>
+                ))}
+              </details>
+            </>
+          )}
+          {!instanceId && descriptor && (
+            <Identity label="Unverified local command" value={descriptor.execution.argvPrefix.join(" ")} />
+          )}
+          {descriptor && (
+            <details>
+              <summary>Read exact details</summary>
+              <PackageFacts descriptor={descriptor} />
+            </details>
+          )}
         </Inspector>
       </div>
       {descriptor ? (
         <>
           <section className="integration-card result-card">
-            {attempt && <div className="projection-attempt" role="status">
-              <h3>Last attempt · {attempt.outcome}</h3>
-              <p>{attempt.preparation.operation} · {attempt.preparation.attempt} · Target NOT_RUN</p>
-              {attempt.resultSha256 && <code>Result SHA-256 · {attempt.resultSha256}</code>}
-              {attempt.outcome !== "Accepted Result" && <pre>{attempt.detail}</pre>}
-              <details><summary>Preparation, invocation and diagnostics</summary>
-                <pre>{JSON.stringify(attempt, null, 2)}</pre>
-              </details>
-              {attempt.producerFailure && <ProducerDetails result={attempt.producerFailure}/>}
-              <p>Regenerate Core Input Set to prepare a new attempt.</p>
-            </div>}
-            {attempt && attempt.outcome !== "Accepted Result" && !result &&
-              readAssociation(RESULT_ASSOCIATIONS_KEY, historyKey) &&
-              <button className="secondary-action" disabled={!!busy || lifecycleDisabled}
-                onClick={()=>void loadAssociatedResult(descriptor)}>Inspect previous accepted Result · retained history</button>}
+            {attempt && (
+              <div className="projection-attempt" role="status">
+                <h3>Last attempt · {attempt.outcome}</h3>
+                <p>
+                  {attempt.preparation.operation} · {attempt.preparation.attempt} · Target NOT_RUN
+                </p>
+                {attempt.resultSha256 && <code>Result SHA-256 · {attempt.resultSha256}</code>}
+                {attempt.outcome !== "Accepted Result" && <pre>{attempt.detail}</pre>}
+                <details>
+                  <summary>Preparation, invocation and diagnostics</summary>
+                  <pre>{JSON.stringify(attempt, null, 2)}</pre>
+                </details>
+                {attempt.producerFailure && <ProducerDetails result={attempt.producerFailure} />}
+                <p>Regenerate Core Input Set to prepare a new attempt.</p>
+              </div>
+            )}
+            {attempt &&
+              attempt.outcome !== "Accepted Result" &&
+              !result &&
+              readAssociation(RESULT_ASSOCIATIONS_KEY, historyKey) && (
+                <button
+                  className="secondary-action"
+                  disabled={!!busy || lifecycleDisabled}
+                  onClick={() => void loadAssociatedResult(descriptor)}
+                >
+                  Inspect previous accepted Result · retained history
+                </button>
+              )}
             {result && resultState ? (
               <>
-                <ResultInspection key={resultState.sha256} {...resultState} gateway={integrationGateway} freshness={freshness}
-                  handoff={<button className="primary-action" id="open-exact-result" disabled={!!busy || lifecycleDisabled} onClick={()=>{
-                    setApproval(null);
-                    onOpenResult(resultReference(session, result, resultState.bundle.resultPath, resultState.sha256, resultState.origin));
-                  }}>Open this retained Result in Evidence</button>}/>
-                <code className="integration-path">{resultState.bundle.resultPath} · {resultState.sha256}</code>
+                <ResultInspection
+                  key={resultState.sha256}
+                  {...resultState}
+                  gateway={integrationGateway}
+                  freshness={freshness}
+                  handoff={
+                    <button
+                      className="primary-action"
+                      id="open-exact-result"
+                      disabled={!!busy || lifecycleDisabled}
+                      onClick={() => {
+                        setApproval(null);
+                        onOpenResult(
+                          resultReference(
+                            session,
+                            result,
+                            resultState.bundle.resultPath,
+                            resultState.sha256,
+                            resultState.origin,
+                          ),
+                        );
+                      }}
+                    >
+                      Open this retained Result in Evidence
+                    </button>
+                  }
+                />
+                <code className="integration-path">
+                  {resultState.bundle.resultPath} · {resultState.sha256}
+                </code>
                 {resultState?.assessment && !resultState.assessment.valid ? (
                   <div className="integration-bad">Protocol / integrity issues are present for this run.</div>
                 ) : null}
-                <ResultFacts key={resultState!.sha256} result={result} origin={resultState!.origin}/>
+                <ResultFacts key={resultState!.sha256} result={result} origin={resultState!.origin} />
                 <CapabilityComparison descriptor={descriptor} operationId={result.operation.id} result={result} />
                 <Artifacts result={result} bundle={resultState!.bundle} />
                 <Coverage result={result} />
@@ -775,50 +997,72 @@ export function IntegrationsWorkspace({
                 />
               </>
             ) : (
-              <p className="integration-empty">Retained history · No Integration Result has been loaded for this package.</p>
+              <p className="integration-empty">
+                Retained history · No Integration Result has been loaded for this package.
+              </p>
             )}
           </section>
         </>
       ) : null}
-      <details className="eng-panel"><summary id="lifecycle">Installed, desired, project lock and Catalog</summary>
-      <AdapterLifecyclePanel
-        model={lifecycle}
-        disabled={lifecycleDisabled}
-        onRefresh={onRefreshLifecycle}
-        onCheckProjectLock={onCheckProjectLock}
-        onSelectCatalogRelease={onSelectCatalogRelease}
-      />
-
+      <details className="eng-panel">
+        <summary id="lifecycle">Installed, desired, project lock and Catalog</summary>
+        <AdapterLifecyclePanel
+          model={lifecycle}
+          disabled={lifecycleDisabled}
+          onRefresh={onRefreshLifecycle}
+          onCheckProjectLock={onCheckProjectLock}
+          onSelectCatalogRelease={onSelectCatalogRelease}
+        />
       </details>
-      <details className="eng-panel"><summary id="local-packages">Local references · separate unverified path</summary>
-        <button className="primary-action" type="button" onClick={registerPackage} disabled={registryPending || lifecycleDisabled || busy !== null}>
+      <details className="eng-panel">
+        <summary id="local-packages">Local references · separate unverified path</summary>
+        <button
+          className="primary-action"
+          type="button"
+          onClick={registerPackage}
+          disabled={registryPending || lifecycleDisabled || busy !== null}
+        >
           {busy === "package" ? "Registering…" : "Register package"}
         </button>
-      <section className="integration-card">
-        <CardTitle title="Locally registered references" status={selected?.health ?? "not selected"} />
-        {entries.length === 0 ? (
-          <p className="integration-empty">No Integration Package is registered for this Studio installation.</p>
-        ) : (
-          <>
-            <div className="integration-row">
-              <label>
-                Local reference (select explicitly for this Mission session)
-                <select value={selectedPath ?? ""} title={selectedPath ?? undefined} onChange={(event) => { setInstanceId(""); setSelectedPath(event.target.value); }}>
-                  <option value="">Choose a local reference</option>
-                  {entries.map((entry) => (
-                    <option key={entry.manifestPath} value={entry.manifestPath}>{entry.health} · {entry.manifestPath}</option>
-                  ))}
-                </select>
-              </label>
-              <button className="secondary-action" type="button" onClick={unregisterSelected}>Unregister</button>
-            </div>
-            <p className="integration-muted">Persistent-local origin. These paths are not automatically linked to this Mission. Unavailable means the file could not be read; invalid content means bytes were read and rejected by the manifest parser. No reference is deleted automatically.</p>
-            {selected?.error ? <p className="integration-bad">{selected.error}</p> : null}
-            {selected?.descriptor ? <PackageFacts descriptor={selected.descriptor} /> : null}
-          </>
-        )}
-      </section>
-
+        <section className="integration-card">
+          <CardTitle title="Locally registered references" status={selected?.health ?? "not selected"} />
+          {entries.length === 0 ? (
+            <p className="integration-empty">No Integration Package is registered for this Studio installation.</p>
+          ) : (
+            <>
+              <div className="integration-row">
+                <label>
+                  Local reference (select explicitly for this Mission session)
+                  <select
+                    value={selectedPath ?? ""}
+                    title={selectedPath ?? undefined}
+                    onChange={(event) => {
+                      setInstanceId("");
+                      setSelectedPath(event.target.value);
+                    }}
+                  >
+                    <option value="">Choose a local reference</option>
+                    {entries.map((entry) => (
+                      <option key={entry.manifestPath} value={entry.manifestPath}>
+                        {entry.health} · {entry.manifestPath}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="secondary-action" type="button" onClick={unregisterSelected}>
+                  Unregister
+                </button>
+              </div>
+              <p className="integration-muted">
+                Persistent-local origin. These paths are not automatically linked to this Mission. Unavailable
+                means the file could not be read; invalid content means bytes were read and rejected by the
+                manifest parser. No reference is deleted automatically.
+              </p>
+              {selected?.error ? <p className="integration-bad">{selected.error}</p> : null}
+              {selected?.descriptor ? <PackageFacts descriptor={selected.descriptor} /> : null}
+            </>
+          )}
+        </section>
       </details>
     </div>
   );

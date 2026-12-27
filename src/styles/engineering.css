@@ -71,7 +71,7 @@
   .eng-grid { grid-template-columns: minmax(0,1fr); }
   .eng-inputs { grid-auto-flow: row; }
   .eng-inputs .integration-card::after { display:none; }
-  .eng-operation { margin: 0; }
+  .eng-operation { margin-inline: 0; }
   .eng-grid .eng-panel { padding: 10px; }
 }
 .integrations-workspace .result-card { grid-template-columns: minmax(0,1fr); padding: 10px; gap: 10px; }
@@ -80,7 +80,7 @@
 .eng-receipt { display: grid; gap: 6px; border-left: 3px solid var(--ice,var(--accent)); }
 .eng-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(126px,100%),1fr)); gap: 7px; }
 .eng-cards .eng-identity { background: var(--bg-raised); padding: 8px; border-radius: 5px; }
-.eng-mapping { grid-template-columns: 1fr auto 1fr; align-items: center; text-align: left; }
+.eng-mapping { grid-template-columns: minmax(0,1fr) minmax(0,max-content) minmax(0,1fr); align-items: center; text-align: left; }
 .eng-mapping small, .eng-mapping span { display: block; }
 .eng-mapping strong { color: var(--iris,var(--text-code)); border: 1px solid currentColor; padding: 5px; border-radius: 4px; }
 .eng-result .eng-choice { font-size: 12px; }
@@ -99,3 +99,41 @@
 .replay-controls.direct-evidence { display: flex; flex-wrap: wrap; align-items: center; padding: 6px 12px; margin: 4px 14px; gap: 5px; }
 .replay-controls > * { min-width: 0; max-width: 100%; }
 .replay-controls.direct-evidence button { padding: 5px 8px; margin: 0; font-size: 12px; }
+.eng-grid summary, .eng-panel summary { list-style: none; }
+.eng-grid summary::-webkit-details-marker, .eng-panel summary::-webkit-details-marker { display:none; }
+.eng-grid summary::before, .eng-panel summary::before { content:"› "; font-weight: 800; }
+.eng-grid details[open] > summary::before, .eng-panel details[open] > summary::before { content:"⌄ "; }
+.eng-prep.eng-stack, .eng-grid > aside.eng-stack { gap: 7px; }
+.eng-grid .eng-inline { grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 10px; }
+.eng-grid .eng-inline input { flex: 1; }
+.eng-grid .eng-inline .integration-row { min-width: 0; }
+.eng-grid .eng-prep .integration-card-title { padding-bottom: 5px; }
+.eng-inputs .integration-card, .eng-inputs .integration-row { gap: 5px; }
+.eng-grid .eng-inputs button, .eng-grid .eng-prep button { font-size: 12px; padding: 6px 9px; }
+.eng-grid .eng-inputs .status-pill { min-height: 18px; font-size: 10px; }
+.eng-prep .integration-run-row { padding: 0; }
+.eng-prep .run-readiness { flex: 1 1 300px; gap: 4px; }
+.eng-prep .run-readiness span { padding: 3px 6px; }
+.eng-grid .eng-prep .integration-card:has(.source-inventory):has(> details:first-of-type[open]) { grid-column: 1/-1; }
+.eng-inputs:has(.source-inventory):has(.projection-binding > details:first-of-type[open]) { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.eng-inputs:has(.projection-binding > details:first-of-type[open]) .integration-card::after { display:none; }
+.eng-grid .eng-prep .source-inventory { font-size: 12px; }
+.eng-grid .source-inventory ul { max-height: 220px; overflow: auto; }
+@container (max-width: 700px) {
+  .eng-grid .eng-inline, .eng-grid .eng-inputs:has(.projection-binding > details:first-of-type[open]) { grid-template-columns: minmax(0,1fr); }
+}
+.eng-grid aside select { box-sizing: border-box; width: 100%; }
+
+.eng-grid.eng-evidence { font-size: 12px; }
+.eng-evidence .eng-stack, .eng-evidence .eng-receipt { gap: 4px; }
+.eng-evidence :is(summary, .eng-choice, .eng-line button) { padding-block: 3px; }
+.eng-evidence .evidence-atoms button { padding: 6px; }
+.eng-evidence .evidence-atoms code { font-size: 10.5px; }
+.eng-evidence .replay-lane .eng-choice { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.eng-evidence .replay-lane .eng-choice span { color: var(--text-secondary); }
+.eng-evidence .eng-receipt { align-content: start; padding: 7px; }
+.eng-evidence .eng-receipt > strong { color: var(--ice,var(--accent)); }
+.eng-evidence .eng-projected > strong { color: var(--iris,var(--text-code)); }
+.eng-evidence .direct-evidence > strong { color: var(--gold,var(--warning)); }
+.eng-evidence .eng-inspector .evidence-record { padding: 4px 0; }
+.eng-grid .eng-choice[aria-pressed=true]:focus-visible { outline: 2px solid var(--gold,var(--warning)); }

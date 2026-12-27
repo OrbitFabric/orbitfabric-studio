@@ -829,7 +829,7 @@ function App() {
                 {returnContext?.result && <button className="secondary-action" onClick={returnToContext}>Return to Integration Result</button>}
                 {resultFailure && <p role="alert" className="evidence-failure">{resultFailure}</p>}
                 {selectedResult && <>
-                  <details><summary>Exact Result request · generation {selectedResult.membership.generation}</summary><strong>{selectedResult.origin.kind} · {Object.values(selectedResult.context).join(" / ")}</strong>
+                  <details open={!!resultFailure}><summary>Exact Result request · generation {selectedResult.membership.generation}</summary><strong>{selectedResult.origin.kind} · {Object.values(selectedResult.context).join(" / ")}</strong>
                   <p>Expected SHA-256 · {selectedResult.expectedResultSha256} · {selectedResult.resultPath}</p></details>
                   <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(selectedResult.resultPath, selectedResult)}>Retry exact Result</button>
                   <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(undefined, selectedResult, true)}>Locate identical Result</button>
