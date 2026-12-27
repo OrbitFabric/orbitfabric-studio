@@ -86,3 +86,16 @@
 .eng-result .eng-choice { font-size: 12px; }
 .eng-result .eng-panel { gap: 7px; }
 @container (max-width: 700px) { .eng-mapping { grid-template-columns: 1fr; } }
+.eng-evidence .evidence-actions, .eng-evidence .evidence-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+.eng-evidence .evidence-actions button, .eng-evidence .result-choice { padding: 5px 9px; font-size: 12px; margin: 0; }
+.eng-evidence .evidence-atoms button { padding: 7px; grid-template-columns: 16px 1fr; gap: 3px; }
+.eng-evidence .evidence-atoms code { font-size: 11px; }
+.eng-evidence .replay-lane, .eng-evidence .direct-evidence { display: grid; gap: 4px; padding: 8px; margin: 0; grid-template-columns: minmax(0,1fr); }
+.eng-evidence .direct-evidence { border-color: var(--gold,var(--warning)); }
+.eng-evidence .eng-projected { border-left-color: var(--iris,var(--accent)); }
+.eng-evidence .replay-lane .eng-cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.eng-evidence .eng-choice { font-size: 12px; padding: 6px; }
+.eng-evidence .eng-inspector { gap: 6px; }
+.replay-controls.direct-evidence { display: flex; flex-wrap: wrap; align-items: center; padding: 6px 12px; margin: 4px 14px; gap: 5px; }
+.replay-controls > * { min-width: 0; max-width: 100%; }
+.replay-controls.direct-evidence button { padding: 5px 8px; margin: 0; font-size: 12px; }

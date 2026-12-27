@@ -163,3 +163,18 @@ test("E04 synthetic nonempty diagnostics and resolutions retain ownership and bi
     resolutions:[{id:"res1",property:"mode",origin:"explicit",sources:[],binding:"binding.two",value:false}]});
   for(const label of ["WARNING","D45","Missing property","package","prepare","res1","mode","explicit","binding.two"]) assert.ok(html.includes(label));
 });
+
+test("E07 exact manifest relocation retains only the original observation while pending or failed",()=>{
+  const {beginEvidenceRequest,failEvidenceHydration,acceptEvidenceObservation}=require("../../.test-dist/convergence/evidenceSlot.js");
+  const manifestSha256=sha(fixture("evidence-set.json"));
+  const accepted={targetPath:"first",manifestSha256,records:[],membership,manifest:{records:[]}};
+  const move={...ticket,mode:"refresh",expectedManifestSha256:manifestSha256,targetPath:"moved"};
+  const pending=beginEvidenceRequest({accepted},move);
+  assert.equal(pending.accepted,accepted);
+  const next={...accepted,targetPath:"moved"};
+  assert.equal(acceptEvidenceObservation(pending,move,{...next,manifestSha256:sha("other")},{},{}),pending);
+  assert.equal(failEvidenceHydration(pending,move,{class:"transport",message:"missing"}).accepted,accepted);
+  assert.equal(acceptEvidenceObservation(pending,move,next,{},{}).accepted.targetPath,"moved");
+  assert.equal(beginEvidenceRequest({accepted},{...move,mode:"replace"}).accepted,null);
+  assert.equal(beginEvidenceRequest({accepted},{...move,expectedManifestSha256:sha("other")}).accepted,null);
+});
