@@ -1,3 +1,4 @@
+import { ResultInspection } from "./ResultInspection";
 import { Inspector, Identity, abbreviated } from "../presentation/Engineering";
 import { ResultFacts, ProducerDetails } from "../evidence/ResultFacts";
 import { checkProvenance, checkSources, classifyTransport, consentFor, selectionLifetime,
@@ -560,6 +561,14 @@ export function IntegrationsWorkspace({
         },
       }
     : null;
+  useEffect(() => {
+    if (attempt?.outcome === "Accepted Result" && resultState?.assessment && attempt.resultSha256 === resultState.sha256) {
+      const title = document.getElementById("inspection-title");
+      title?.focus();
+      title?.closest(".eng-result")?.scrollIntoView({block:"start"});
+    }
+  }, [attempt,resultState]);
+
   const canRun = Boolean(
     preparation && descriptor &&
       authorization &&
@@ -604,7 +613,7 @@ export function IntegrationsWorkspace({
           <button className="secondary-action" onClick={() => disclose("local-packages")}>Local references · {entries.length}</button>
         </aside>
         <section className="eng-panel eng-stack eng-prep">
-          <h1>Integration &amp; Projection</h1>
+          <h1 id="projection" tabIndex={-1}>Integration &amp; Projection</h1>
           {instanceId && !eligible && <p role="alert">Instance unavailable or verification incomplete. Refresh installed state.</p>}
           {descriptor ? <>
               <label>
@@ -742,21 +751,14 @@ export function IntegrationsWorkspace({
               readAssociation(RESULT_ASSOCIATIONS_KEY, historyKey) &&
               <button className="secondary-action" disabled={!!busy || lifecycleDisabled}
                 onClick={()=>void loadAssociatedResult(descriptor)}>Inspect previous accepted Result · retained history</button>}
-            <CardTitle family="result" title={resultState?.assessment ? "Result inspection" : "Retained history"} status={result?.result ?? "none"} />
-            {result ? (
+            {result && resultState ? (
               <>
-                <code className="integration-path">{resultState!.bundle.resultPath} · {resultState!.sha256}</code>
-                <button className="secondary-action" disabled={!!busy || lifecycleDisabled} onClick={()=>{
-                  setApproval(null);
-                  onOpenResult(resultReference(session, result, resultState!.bundle.resultPath, resultState!.sha256, resultState!.origin));
-                }}>Open this retained Result in Evidence</button>
-                <p className="integration-muted">Producer outcome is not Scenario execution or assessment. The exact retained bytes are revalidated on opening.</p>
-                <div className="integration-grid result-summary">
-                  <Fact label="Operation" value={result.operation.id} />
-                  <Fact label="Result" value={result.result} />
-                  <Fact label="Freshness" value={freshness.state} detail={freshness.reason} />
-                  <Fact label="Result version" value={result.resultVersion} />
-                </div>
+                <ResultInspection key={resultState.sha256} {...resultState} gateway={integrationGateway} freshness={freshness}
+                  handoff={<button className="primary-action" id="open-exact-result" disabled={!!busy || lifecycleDisabled} onClick={()=>{
+                    setApproval(null);
+                    onOpenResult(resultReference(session, result, resultState.bundle.resultPath, resultState.sha256, resultState.origin));
+                  }}>Open this retained Result in Evidence</button>}/>
+                <code className="integration-path">{resultState.bundle.resultPath} · {resultState.sha256}</code>
                 {resultState?.assessment && !resultState.assessment.valid ? (
                   <div className="integration-bad">Protocol / integrity issues are present for this run.</div>
                 ) : null}
@@ -773,7 +775,7 @@ export function IntegrationsWorkspace({
                 />
               </>
             ) : (
-              <p className="integration-empty">No Integration Result has been loaded for this package.</p>
+              <p className="integration-empty">Retained history · No Integration Result has been loaded for this package.</p>
             )}
           </section>
         </>

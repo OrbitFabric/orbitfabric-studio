@@ -74,3 +74,15 @@
   .eng-operation { margin: 0; }
   .eng-grid .eng-panel { padding: 10px; }
 }
+.integrations-workspace .result-card { grid-template-columns: minmax(0,1fr); padding: 10px; gap: 10px; }
+.eng-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.eng-receipt, .eng-band { border: 1px solid var(--line-strong); padding: 9px; border-radius: 6px; background: var(--bg-raised); }
+.eng-receipt { display: grid; gap: 6px; border-left: 3px solid var(--ice,var(--accent)); }
+.eng-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(126px,100%),1fr)); gap: 7px; }
+.eng-cards .eng-identity { background: var(--bg-raised); padding: 8px; border-radius: 5px; }
+.eng-mapping { grid-template-columns: 1fr auto 1fr; align-items: center; text-align: left; }
+.eng-mapping small, .eng-mapping span { display: block; }
+.eng-mapping strong { color: var(--iris,var(--text-code)); border: 1px solid currentColor; padding: 5px; border-radius: 4px; }
+.eng-result .eng-choice { font-size: 12px; }
+.eng-result .eng-panel { gap: 7px; }
+@container (max-width: 700px) { .eng-mapping { grid-template-columns: 1fr; } }

@@ -42,7 +42,7 @@ export function ProducerDetails({result}:{result:Pick<IntegrationResult,"diagnos
       {d.targets.map((t,i)=><code key={i}>{t.namespace} / {t.kind} / {t.id}</code>)}
     </>}/>
     <Entries title="Resolutions" items={result.resolutions} render={r=><>
-      <strong>{r.id} · {r.property}</strong><span>Origin · {r.origin}</span>
+      <strong>{r.id} · {r.property}</strong><span>Origin · {r.origin}</span><code>Value · {JSON.stringify(r.value) ?? "Unavailable"}</code>
       {r.mapping && <code>Mapping · {r.mapping}</code>}{r.binding && <code>Profile · {r.binding}</code>}
       <Sources items={r.sources}/>
     </>}/>

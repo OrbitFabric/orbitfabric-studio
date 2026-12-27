@@ -634,6 +634,7 @@ function App() {
       if (!primary || primary !== workspacePrimaryRef.current || !primary.isConnected) return;
       document.querySelector(".studio-main-surface")?.scrollTo(0,returnContext.top);
       primary.scrollTo(0,returnContext.primaryTop);
+      if (returnContext.result) primary.querySelector<HTMLButtonElement>("#open-exact-result")?.focus({preventScroll:true});
     });
     setReturnContext(null);
   }
