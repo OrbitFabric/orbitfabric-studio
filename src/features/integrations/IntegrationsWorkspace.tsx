@@ -554,7 +554,7 @@ export function IntegrationsWorkspace({
             if (!element) {
               throw new Error(`Result artifact ${artifactId} is not currently rendered.`);
             }
-            element.scrollIntoView({ behavior: "smooth", block: "center" });
+            element.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
             element.focus({ preventScroll: true });
           },
         },

@@ -10,7 +10,7 @@ import {
   parseAndValidateScenarioAccounting,
   SCENARIO_ACCOUNTING_KIND,
 } from "../../convergence/scenarioProjectionAccounting";
-import { abbreviated, Identity, Inspector, Rail, Mark, jump } from "../presentation/Engineering";
+import { abbreviated, Identity, Identifier, Inspector, Rail, Mark, jump } from "../presentation/Engineering";
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import { ProducerDetails } from "../evidence/ResultFacts";
 
@@ -141,7 +141,7 @@ export function ResultInspection(props: Props) {
             <span>
               {m.sources.map((s, i) => (
                 <span key={i} className="eng-object">
-                  <Mark name="layers"/><span><b>{s.id}</b><small>{s.domain}</small></span>
+                  <Mark name="layers"/><span><b><Identifier value={s.id}/></b><small>{s.domain}</small></span>
                 </span>
               ))}
               {!m.sources.length && "No sources"}
@@ -150,7 +150,7 @@ export function ResultInspection(props: Props) {
             <span>
               {m.targets.map((t, i) => (
                 <span key={i} className="eng-object">
-                  <Mark name="layers"/><span><b>{t.id}</b><small>{t.namespace} · {t.kind}</small></span>
+                  <Mark name="layers"/><span><b><Identifier value={t.id}/></b><small>{t.namespace} · {t.kind}</small></span>
                 </span>
               ))}
               {!m.targets.length && "No targets"}
@@ -173,7 +173,7 @@ export function ResultInspection(props: Props) {
                 data-related={mapping && a.derivedFromMappings.includes(mapping.id)}
                 aria-pressed={artifact === a} onClick={() => select({ facet: "artifact", index })}>
                 <span className="eng-object"><Mark name="file"/>{a.mediaType ?? a.kind}</span>
-                <strong>{a.id}</strong>
+                <strong><Identifier value={a.id}/></strong>
                 <small>{a.status}</small>
                 <small className={verified ? "eng-ok" : "eng-caution"}>
                   {verified && <Mark name="check"/>}

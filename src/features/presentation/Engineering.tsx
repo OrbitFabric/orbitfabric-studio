@@ -1,7 +1,13 @@
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 
 export function abbreviated(value: string) {
   return value.length > 18 ? value.slice(0, 8) + "…" + value.slice(-4) : value;
+}
+
+// Prefer producer separators to arbitrary breaks. Keep text and clipboard bytes intact.
+export function Identifier({ value }: { value: string }) {
+  return <>{value.split(/(?<=[._/])/).map((part,i) =>
+    <Fragment key={i}>{i > 0 && <wbr/>}{part}</Fragment>)}</>;
 }
 
 const symbols = {
@@ -53,7 +59,7 @@ export function Rail({ title, current, children }: { title: string; current: str
     </div>
     <div id={id} className="eng-stack eng-options" data-expanded={expanded}
       onClick={e => {
-        if (!expanded || !(e.target as Element).closest("button")) return;
+        if (!expanded || !(e.target as Element).closest("button") || (e.target as Element).closest(".eng-value")) return;
         const rail = e.currentTarget;
         setExpanded(false);
         if ((e.target as Element).closest("[aria-pressed], .evidence-atoms button")) {
@@ -101,7 +107,7 @@ export function Identity({ label, value }: { label: string; value: string }) {
   return (
     <div className="eng-identity">
       <span>{label}</span>
-      {value.length >= 32 ? <ExactValue key={value} label={label} value={value}/> : <code>{value}</code>}
+      {(value.length > 58 || /^[a-f0-9-]{32,}$/i.test(value)) ? <ExactValue key={value} label={label} value={value}/> : <code>{value}</code>}
     </div>
   );
 }

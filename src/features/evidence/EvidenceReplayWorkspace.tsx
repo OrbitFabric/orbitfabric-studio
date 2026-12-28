@@ -182,7 +182,9 @@ export function EvidenceReplayWorkspace({
                 <section className="eng-receipt">
                   <strong className="eng-object"><Mark name="layers"/> DECLARED</strong>
                   {selected.references.map(({ entity }, i) => (
-                    <Identity key={i} label={entity.domain} value={entity.id} />
+                    <div key={i} className="eng-identity">
+                      <span>{entity.domain}</span><b className="eng-entity">{entity.id}</b>
+                    </div>
                   ))}
                   {Object.entries(selected.declaration ?? {})
                     .filter(([, value]) => value === null || typeof value !== "object")
@@ -207,8 +209,8 @@ export function EvidenceReplayWorkspace({
                         <div key={m.id}>
                           <strong>{m.id}</strong>
                           {m.targets.map((t, i) => (
-                            <div key={i}>
-                              {t.namespace} · {t.kind} · {t.id}
+                            <div key={i} className="eng-target">
+                              <small>{t.namespace} · {t.kind}</small><b>{t.id}</b>
                             </div>
                           ))}
                           {!m.targets.length && <span>No targets</span>}
@@ -232,10 +234,11 @@ export function EvidenceReplayWorkspace({
               {projection && (
                 <article className="replay-lane">
                   <div className="eng-line">
-                    <strong className="eng-object"><Mark name="file"/> Generated · explicit artifact relations</strong>
+                    <strong className="eng-object"><Mark name="file"/> {projection.artifacts.length > 0 && projection.artifacts.every(a=>a.status==="generated")
+                      ? "Generated artifacts" : "Artifact relations"}</strong>
                     <ExactProjectionProvenance projection={projection} scenarioSha256={scenario.sha256} atomId={selected.atomId} />
                   </div>
-                  {projection.mappings.length > 0 && <span>Mapping selection · {projection.mappings.map(m => m.id).join(", ")}</span>}
+                  {projection.mappings.length > 0 && <span>Explicit mapping IDs · {projection.mappings.map(m => m.id).join(", ")}</span>}
                   <div className="eng-cards">
                     {projection.artifacts.map((a) => (
                       <details key={a.id}>
@@ -268,7 +271,7 @@ export function EvidenceReplayWorkspace({
                       </span>
                       <span className="eng-subjects">
                         {direct.map(({state},i) => <span key={i}>Direct atom · {selected.atomId} · {state}</span>)}
-                        {scoped.map(({subject,state},i) => <span key={i}>
+                        {scoped.map(({subject,state},i) => <span key={i} data-scope="projection">
                           {subject.type === "integration_mapping" ? "Scoped mapping · " + subject.mappingId :
                             subject.type === "integration_artifact" ? "Scoped artifact · " + subject.artifactId :
                             subject.type} · {state}
