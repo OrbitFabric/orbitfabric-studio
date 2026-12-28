@@ -1,5 +1,5 @@
 import { ResultInspection } from "./ResultInspection";
-import { Inspector, Identity, abbreviated } from "../presentation/Engineering";
+import { Inspector, Identity, Rail, Mark, abbreviated } from "../presentation/Engineering";
 import { ResultFacts, ProducerDetails } from "../evidence/ResultFacts";
 import { checkProvenance, checkSources, classifyTransport, consentFor, selectionLifetime,
   type Attempt, type Preparation, type ProjectionContext } from "../../integrations/prepared";
@@ -26,7 +26,6 @@ import type {
   IntegrationBundleRead,
   IntegrationCompatibility,
   IntegrationExecutionAssessment,
-  IntegrationExecutionAuthorization,
   IntegrationPackageDescriptor,
   IntegrationProfileDocument,
   IntegrationProfileValidation,
@@ -580,6 +579,20 @@ export function IntegrationsWorkspace({
       busy === null,
   );
 
+  // Explanatory only. The revision and canRun remain the execution gates.
+  const next = busy === "execution" ? "Projection pending"
+    : busy ? "Preparing · " + busy
+    : lifecycleDisabled ? "Wait for lifecycle refresh"
+    : !operation ? "Choose an operation"
+    : !inputManifestPath ? "Prepare Core Input Set"
+    : compatibility?.state !== "compatible" ? "Check Core compatibility"
+    : !profile ? "Associate a Profile"
+    : !profile.validation.valid ? "Check Profile validation"
+    : !rolesReady ? "Bind required inputs"
+    : !outputDir ? "Choose output root"
+    : !revision ? "Refresh preparation"
+    : !authorization ? "Consent required" : "Execution authorized";
+
   return (
     <div className="integrations-workspace">
       {error && (
@@ -588,8 +601,7 @@ export function IntegrationsWorkspace({
         </pre>
       )}
       <div className="eng-grid">
-        <aside className="eng-panel eng-stack">
-          <h2>Installed instances</h2>
+        <Rail title="Installed instances" current={instanceId ? abbreviated(instanceId) : descriptor?.integrationId ?? "Choose"}>
           {lifecycle.installed.map(({ installed: item, verification }) => (
             <button
               className="eng-choice"
@@ -602,9 +614,7 @@ export function IntegrationsWorkspace({
                 setInstanceId(item.instanceId);
               }}
             >
-              <FamilyLabel family="subsystem">
-                {item.sourceCoordinate.name} · {item.releaseVersion}
-              </FamilyLabel>
+              <strong className="eng-object"><Mark name="layers" />{item.sourceCoordinate.name} · {item.releaseVersion}</strong>
               <code>
                 {lifecycle.installed.some(
                   (other) =>
@@ -614,9 +624,9 @@ export function IntegrationsWorkspace({
                   ? item.instanceId
                   : abbreviated(item.instanceId)}
               </code>
-              <small>
+              <small className={verified(verification.value, item.instanceId) ? "eng-ok" : "eng-caution"}>
                 {verified(verification.value, item.instanceId)
-                  ? "Verified at read"
+                  ? <><Mark name="check" /> Verified at read</>
                   : "Verification " + verification.availability}
               </small>
             </button>
@@ -647,17 +657,17 @@ export function IntegrationsWorkspace({
             ))}
           </details>
           <h2>Lifecycle</h2>
-          <span>Inventory · {lifecycle.inventory.availability}</span>
-          <span>Project lock · {lifecycle.projectLock.availability}</span>
-          <span>Desired · {lifecycle.projectLock.value ? lifecycle.desired.length : "unknown"}</span>
-          <span>Catalog · {lifecycle.catalog.availability}</span>
+          <span className="eng-object"><Mark name="layers" />Inventory · {lifecycle.inventory.availability}</span>
+          <span className="eng-object"><Mark name="lock" />Project lock · {lifecycle.projectLock.availability}</span>
+          <span className="eng-object"><Mark name="file" />Desired · {lifecycle.projectLock.value ? lifecycle.desired.length : "unknown"}</span>
+          <span className="eng-object"><Mark name="folder" />Catalog · {lifecycle.catalog.availability}</span>
           <button className="secondary-action" onClick={() => disclose("lifecycle")}>
             Review lifecycle
           </button>
           <button className="secondary-action" onClick={() => disclose("local-packages")}>
             Local references · {entries.length}
           </button>
-        </aside>
+        </Rail>
         <section className="eng-panel eng-stack eng-prep">
           <h1 id="projection" tabIndex={-1}>
             Integration &amp; Projection
@@ -685,14 +695,18 @@ export function IntegrationsWorkspace({
                 </select>
               </label>
 
-              <h2>Preparation inputs</h2>
+              <div className="eng-line eng-section">
+                <h2>Preparation inputs</h2>
+                <small>Required roles · {operation?.inputRequirements.map(item => item.role).join(", ") || "none"}</small>
+              </div>
               <div className="eng-inputs">
-                <section className="integration-card">
+                <section className="integration-card" data-ready={Boolean(inputManifestPath && compatibility?.state === "compatible")}>
                   <CardTitle
                     family="payload"
                     title="Core Input Set"
                     status={compatibility?.state ?? "not prepared"}
                   />
+                  <small>{inputManifestPath ? "Prepared" : "Use Mission Session Core"}</small>
                   <button
                     className="secondary-action"
                     type="button"
@@ -714,7 +728,7 @@ export function IntegrationsWorkspace({
                   ) : null}
                 </section>
 
-                <section className="integration-card">
+                <section className="integration-card" data-ready={Boolean(profile?.validation.valid)}>
                   <CardTitle
                     family="result"
                     title="Projection Profile"
@@ -727,6 +741,7 @@ export function IntegrationsWorkspace({
                     }
                   />
                   <div className="integration-row">
+                    {!profile && <small>Select a local document</small>}
                     <button
                       className="secondary-action"
                       type="button"
@@ -752,12 +767,12 @@ export function IntegrationsWorkspace({
 
                 {operation?.inputRequirements.length ? (
                   <div
-                    className="integration-card projection-binding"
+                    className="integration-card projection-binding" data-ready={Boolean(bound && rolesReady)}
                     onClickCapture={(event) => {
                       if ((event.target as Element).closest(".source-candidate")) resetBinding();
                     }}
                   >
-                    <CardTitle family="scenario" title="Scenario" status={bound ? "bound" : "required"} />
+                    <CardTitle family="scenario" title="Scenario" status={bound && rolesReady ? "role bound" : "required"} />
                     <details open={!candidate}>
                       <summary>Scenario sources</summary>
                       <SourceBrowser
@@ -791,18 +806,12 @@ export function IntegrationsWorkspace({
                   </div>
                 ) : null}
               </div>
-              <div
-                className="eng-operation"
-                style={{ marginInline: operation?.inputRequirements.length ? "16%" : "24%" }}
-              >
+              <div className="eng-operation">
                 <FamilyLabel family="relation">{operationId}</FamilyLabel>
               </div>
-              <small>
-                Required roles · {operation?.inputRequirements.map((item) => item.role).join(", ") || "none"}
-              </small>
-              <div className="eng-output">
+              <div className="eng-output" data-ready={!!outputDir}>
                 <label className="eng-inline">
-                  Output root
+                  <strong className="eng-object"><Mark name="folder"/> Output root</strong>
                   <div className="integration-row compact">
                     <input
                       readOnly
@@ -834,44 +843,28 @@ export function IntegrationsWorkspace({
                   </details>
                 )}
               </div>
-              <div className="execution-trust">
-                <div>
-                  <strong>{installed ? "Core-managed endpoint" : "Legacy local execution · unverified"}</strong>
-                  <span role="status">
-                    {busy === "execution"
-                      ? "Projection pending"
-                      : authorization
-                        ? "Authorized"
-                        : revision
-                          ? "Consent required"
-                          : "Not authorized · prepare inputs and destination"}
-                  </span>
-                  <small>
-                    {installed
-                      ? "Only this Core instance and preparation will be authorized."
-                      : "This local command can resolve through PATH. Registration does not verify it."}
-                  </small>
+              <div className="eng-consent">
+                <small>{installed
+                  ? "Core-managed endpoint · authorization applies only to this instance and preparation."
+                  : "Legacy local execution · unverified command. PATH can resolve it. Registration does not verify it."}</small>
+                <div className="integration-run-row">
+                  <strong className={canRun ? "run-readiness eng-ok" : "run-readiness eng-caution"} role="status">
+                    {canRun && <Mark name="check" />}{next}
+                  </strong>
+                  <div className="execution-trust">
+                    <button
+                      className={authorization ? "secondary-action" : "primary-action"}
+                      type="button"
+                      disabled={!revision || busy !== null}
+                      onClick={() => setApproval(authorization ? null : revision)}
+                    >
+                      {authorization ? "Revoke authorization" : "Authorize adapter execution"}
+                    </button>
+                  </div>
+                  <button className="primary-action" type="button" disabled={!canRun} onClick={runOperation}>
+                    {busy === "execution" ? "Running…" : `Run ${operationId || "operation"}`}
+                  </button>
                 </div>
-                <button
-                  className={authorization ? "secondary-action" : "primary-action"}
-                  type="button"
-                  disabled={!revision || busy !== null}
-                  onClick={() => setApproval(authorization ? null : revision)}
-                >
-                  {authorization ? "Revoke authorization" : "Authorize adapter execution"}
-                </button>
-              </div>
-              <div className="integration-run-row">
-                <RunReadiness
-                  compatibility={compatibility}
-                  profile={profile}
-                  authorization={authorization}
-                  inputManifestPath={inputManifestPath}
-                  outputDir={outputDir}
-                />
-                <button className="primary-action" type="button" disabled={!canRun} onClick={runOperation}>
-                  {busy === "execution" ? "Running…" : `Run ${operationId || "operation"}`}
-                </button>
               </div>
             </>
           ) : (
@@ -923,14 +916,15 @@ export function IntegrationsWorkspace({
           <section className="integration-card result-card">
             {attempt && (
               <div className="projection-attempt" role="status">
-                <h3>Last attempt · {attempt.outcome}</h3>
+                <h3 className={attempt.outcome === "Accepted Result" ? "eng-ok" : "eng-caution"}>Last attempt · {attempt.outcome}</h3>
                 <p>
                   {attempt.preparation.operation} · {attempt.preparation.attempt} · Target NOT_RUN
                 </p>
-                {attempt.resultSha256 && <code>Result SHA-256 · {attempt.resultSha256}</code>}
+
                 {attempt.outcome !== "Accepted Result" && <pre>{attempt.detail}</pre>}
                 <details>
                   <summary>Preparation, invocation and diagnostics</summary>
+                  {attempt.resultSha256 && <code>Result SHA-256 · {attempt.resultSha256}</code>}
                   <pre>{JSON.stringify(attempt, null, 2)}</pre>
                 </details>
                 {attempt.producerFailure && <ProducerDetails result={attempt.producerFailure} />}
@@ -974,13 +968,14 @@ export function IntegrationsWorkspace({
                         );
                       }}
                     >
-                      Open this retained Result in Evidence
+                      <Mark name="open" /> {resultState.origin.kind === "Retained replay" ? "Open retained Result in Evidence" : "Open in Evidence"}
                     </button>
                   }
                 />
-                <code className="integration-path">
-                  {resultState.bundle.resultPath} · {resultState.sha256}
-                </code>
+                <details className="eng-panel">
+                  <summary>Result locator and full SHA-256</summary>
+                  <code className="integration-path">{resultState.bundle.resultPath} · {resultState.sha256}</code>
+                </details>
                 {resultState?.assessment && !resultState.assessment.valid ? (
                   <div className="integration-bad">Protocol / integrity issues are present for this run.</div>
                 ) : null}
@@ -1118,33 +1113,6 @@ function ProfileFacts({ profile }: { profile: ProfileState }) {
           {profile.validation.errors.map((item, index) => <span key={index}>{item}</span>)}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function RunReadiness({
-  compatibility,
-  profile,
-  authorization,
-  inputManifestPath,
-  outputDir,
-}: {
-  compatibility: IntegrationCompatibility | null;
-  profile: ProfileState | null;
-  authorization: IntegrationExecutionAuthorization | null;
-  inputManifestPath: string | null;
-  outputDir: string;
-}) {
-  const gates = [
-    ["Core compatible", compatibility?.state === "compatible"],
-    ["Profile valid", profile?.validation.valid === true],
-    ["Input manifest", Boolean(inputManifestPath)],
-    ["Output root", Boolean(outputDir)],
-    [authorization ? "Execution authorized" : "Consent required", Boolean(authorization)],
-  ] as const;
-  return (
-    <div className="run-readiness">
-      {gates.map(([label, ready]) => <span key={label} className={ready ? "is-ready" : "is-waiting"}>{label}</span>)}
     </div>
   );
 }

@@ -5,7 +5,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr);
 }
 .eng-grid {
-  display: grid; grid-template-columns: 19% minmax(0, 1fr) 23%; gap: 10px;
+  display: grid; grid-template-columns: 19% minmax(0, 1fr) 22%; gap: 10px;
   font-size: 13px; line-height: 1.4; overflow-wrap: anywhere;
 }
 .eng-grid *, .eng-panel *, .eng-grid > * { min-width: 0; max-width: 100%; }
@@ -143,4 +143,111 @@
   .eng-prep .execution-trust > div,
   .eng-prep .run-readiness { flex: 0 1 auto; }
   .eng-prep .run-readiness { align-items: center; }
+}
+
+/* Shared object, selection and navigation grammar. The shell owns the palette. */
+.eng-grid {
+  --eng-blue: var(--ice,var(--accent));
+  --eng-purple: var(--iris,var(--text-code));
+  --eng-green: var(--mint,var(--success));
+  --eng-gold: var(--gold,var(--warning));
+}
+.eng-grid .eng-mark {
+  display:inline-block; width:17px; height:17px; flex:none; vertical-align:-4px;
+}
+.eng-object { display:flex; gap:7px; align-items:center; }
+.eng-object .eng-mark { color:var(--eng-blue); }
+.eng-grid .eng-compact { display:none; }
+.eng-grid .eng-options { gap:6px; }
+.eng-grid .eng-rail { padding:10px; }
+.eng-rail .eng-choice { gap:2px; padding:9px; }
+.eng-rail .eng-choice :is(code,small) { padding-left:24px; }
+.eng-grid .eng-rail .eng-choice[aria-pressed=true],
+.eng-grid .eng-choice[aria-pressed=true], .eng-grid .evidence-atoms button.is-active {
+  background:var(--active-material,var(--bg-selected));
+  border-color:var(--eng-blue); box-shadow:inset 3px 0 var(--eng-blue);
+}
+.eng-grid .eng-ok { color:var(--eng-green); }
+.eng-grid .eng-section { padding-top:5px; border-top:1px solid var(--line-strong); }
+.eng-section h2 { color:var(--eng-purple); border:0; padding:0; }
+.eng-grid .eng-inspector { background:var(--card-material,var(--bg-surface)); }
+.eng-inspector h2 { font-size:18px; }
+.eng-inspector > .eng-identity { padding-bottom:6px; border-bottom:1px solid var(--line-subtle); }
+.eng-inspector code { color:var(--text-primary); }
+.eng-grid .eng-value summary { padding:0; font-family:monospace; }
+.eng-value code { display:block; margin:4px 0; }
+.eng-grid .eng-value button, .eng-grid .eng-compact { padding:4px 9px; }
+.eng-grid .eng-compact button { padding:6px 9px; }
+.eng-grid :is(button,summary,h1,h2,aside,select,input):focus-visible {
+  outline:2px solid var(--eng-gold); outline-offset:-2px;
+}
+.eng-grid .eng-prep { gap:10px; }
+.eng-grid .eng-inputs .integration-card {
+  display:flex; flex-direction:column; align-items:stretch;
+  background:var(--card-material,var(--bg-raised)); border-color:var(--line-strong);
+}
+.eng-inputs .integration-card-title { gap:8px; }
+.eng-inputs .integration-card-title .status-pill {
+  border:none; background:none; padding:0; color:var(--eng-gold); font-size:11px;
+}
+.eng-inputs .integration-card[data-ready=true] .status-pill { color:var(--eng-green); }
+.eng-inputs .integration-card[data-ready=true] .status-pill::before { content:"✓ "; font-size:15px; }
+.eng-grid .eng-prep [data-ready=true] { border-color:var(--eng-green); }
+.eng-inputs .integration-card > button, .eng-inputs .integration-row button {
+  order:1; margin-top:auto;
+}
+.eng-inputs .integration-row { display:contents; }
+.eng-inputs .integration-card::after {
+  inset:auto auto -16px 50%; width:calc(100% + 11px); height:15px;
+  background:none; border:solid var(--eng-purple); border-width:0 0 1px 1px;
+}
+.eng-inputs .integration-card:first-child::after { border-radius:0 0 0 8px; }
+.eng-inputs .integration-card:last-child::after {
+  left:auto; right:50%; border-width:0 1px 1px 0; border-radius:0 0 8px;
+}
+.eng-prep .eng-operation { padding-top:12px; position:relative; margin:5px 0 0; border:0; }
+.eng-operation::before { content:""; position:absolute; top:0; height:12px; border-left:1px solid var(--eng-purple); }
+.eng-operation > span {
+  font-weight:650; padding:7px 25px; background:color-mix(in srgb,var(--eng-purple) 12%,transparent);
+}
+.eng-output { padding:6px 10px; border:1px solid var(--line-strong); border-radius:6px; }
+.eng-prep .eng-output input { font:12px monospace; }
+.eng-consent { display:grid; gap:8px; border-top:1px solid var(--line-strong); padding-top:9px; }
+.eng-prep .eng-consent .integration-run-row { flex-direction:row; align-items:center; }
+.eng-prep .eng-consent .run-readiness { flex:1 1 auto; }
+.eng-prep .eng-consent .execution-trust { display:contents; }
+.eng-grid .eng-prep .eng-consent button { padding:8px 11px; }
+.integrations-workspace .projection-attempt { display:flex; flex-wrap:wrap; align-items:center; gap:8px 15px; font-size:13px; }
+.integrations-workspace .projection-attempt :is(h3,p) { margin:0; }
+.integrations-workspace :is(.integration-error,.projection-attempt pre,.eng-panel pre,.integration-path) {
+  white-space:pre-wrap; overflow-wrap:anywhere; min-width:0;
+}
+.eng-grid .eng-prep:has(.projection-binding > details:first-of-type[open]) .eng-operation::before { display:none; }
+@container (max-width: 1000px) {
+  .eng-grid .eng-compact { display:flex; gap:6px; padding:0; align-items:center; }
+  .eng-grid button.eng-compact { padding:6px; }
+  .eng-grid .eng-rail { padding:5px; }
+  .eng-rail > h2, .eng-options[data-expanded=false] { display:none; }
+  .eng-compact button:first-child { flex:1; }
+  .eng-grid .eng-inputs { grid-auto-flow:column; }
+  .eng-grid .eng-prep .integration-card { padding:7px; }
+  .eng-grid .eng-prep .eng-operation { margin:0; padding:0; }
+  .eng-operation::before { display:none; }
+}
+@container (max-width: 540px) {
+  .eng-grid .eng-inputs { grid-auto-flow:row; }
+}
+.eng-grid .eng-prep .eng-inputs .integration-card[data-ready=true] { border-color:var(--eng-green); }
+.eng-grid .eng-inputs .integration-card-title { gap:3px; border-bottom:0; padding:0; }
+.eng-grid .eng-inputs .integration-card { gap:4px; }
+.eng-grid .eng-operation .family-label { display:flex; align-items:center; gap:9px; }
+.eng-grid .eng-operation .family-label svg { position:static; }
+.eng-grid .eng-inputs .integration-row { display:contents; }
+.eng-grid .eng-inputs .integration-grid, .eng-grid .eng-inspector .integration-grid { grid-template-columns:minmax(0,1fr); }
+.eng-grid .eng-inputs .integration-card > details { width:100%; }
+.eng-grid .eng-output .integration-row { display:grid; grid-template-columns:minmax(0,1fr) max-content; }
+.eng-grid .eng-output .integration-row button { width:auto; }
+.eng-grid .eng-prep .eng-inline { grid-template-columns:max-content minmax(0,1fr); }
+@container (max-width: 550px) {
+  .eng-grid .eng-prep .eng-inline { grid-template-columns:minmax(0,1fr); }
 }
