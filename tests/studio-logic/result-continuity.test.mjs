@@ -178,3 +178,32 @@ test("E07 exact manifest relocation retains only the original observation while 
   assert.equal(beginEvidenceRequest({accepted},{...move,mode:"replace"}).accepted,null);
   assert.equal(beginEvidenceRequest({accepted},{...move,expectedManifestSha256:sha("other")}).accepted,null);
 });
+
+const {groupAssertions} = require("../../.test-dist/features/evidence/EvidenceReplayWorkspace.js");
+test("An authored record keeps independent direct, scoped and Scenario subjects",()=>{
+  const record={id:"one",sha256:"shared"};
+  const match=type=>({...record,matchedSubjects:[{subject:{type},state:"current"}]});
+  const direct=match("scenario_atom"), scoped=match("integration_artifact"), scenario=match("scenario_source");
+  const groups=groupAssertions([direct],[scoped],[scenario]);
+  assert.equal(groups.length,1);
+  assert.deepEqual(groups[0],{record:direct,direct:direct.matchedSubjects,scoped:scoped.matchedSubjects,scenario:scenario.matchedSubjects});
+});
+
+test("Matching reference bytes never add scoped claims to a different record",()=>{
+  const a={id:"a",sha256:"shared",matchedSubjects:[{subject:{type:"scenario_atom"}}]};
+  const b={id:"b",sha256:"shared",matchedSubjects:[{subject:{type:"integration_mapping"}}]};
+  const groups=groupAssertions([a],[b],[]);
+  assert.equal(groups.length,2);
+  assert.deepEqual(groups[0].scoped,[]);
+  assert.deepEqual(groups[1].direct,[]);
+  assert.deepEqual(groupAssertions([],[],[]),[]);
+});
+
+test("Only declared derivations are highlighted for a selected mapping",()=>{
+  const artifact={id:"A",kind:"custom",status:"generated",derivedFromMappings:["one"]};
+  const html=inspectSynthetic({mappings:[{id:"one",sources:[],targets:[],profileBindings:[]}],
+    artifacts:[artifact,{...artifact,id:"one",derivedFromMappings:[]}]});
+  assert.equal(html.match(/eng-document" data-related="true"/g).length,1);
+  assert.equal(html.match(/eng-document" data-related="false"/g).length,1);
+  assert.match(html,/no explicit mappings/);
+});

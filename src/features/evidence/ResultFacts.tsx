@@ -33,7 +33,12 @@ export function ResultFacts({result,origin}:{result:IntegrationResult;origin:Res
 }
 
 export function ProducerDetails({result}:{result:Pick<IntegrationResult,"diagnostics"|"resolutions">}) {
+  const counts = new Map<string, number>();
+  for (const d of result.diagnostics) counts.set(d.severity, (counts.get(d.severity) ?? 0) + 1);
   return <div className="producer-details">
+    {counts.size > 0 && <strong className="eng-severity">
+      {Array.from(counts, ([severity,n]) => severity + " · " + n).join(" / ")}
+    </strong>}
     <Entries title="Diagnostics" items={result.diagnostics} render={d=><>
       <strong>{d.severity} · {d.code}</strong><span>{d.message}</span>
       <small>Owner {d.owner} · Producer {d.producer} · Phase {d.phase}</small>

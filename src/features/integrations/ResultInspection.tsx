@@ -10,7 +10,7 @@ import {
   parseAndValidateScenarioAccounting,
   SCENARIO_ACCOUNTING_KIND,
 } from "../../convergence/scenarioProjectionAccounting";
-import { abbreviated, Identity, Inspector } from "../presentation/Engineering";
+import { abbreviated, Identity, Inspector, Rail, Mark, jump } from "../presentation/Engineering";
 import { FamilyLabel } from "../presentation/FamilyLabel";
 import { ProducerDetails } from "../evidence/ResultFacts";
 
@@ -73,118 +73,119 @@ export function ResultInspection(props: Props) {
   const artifact = selection.facet === "artifact" ? artifacts[selection.index] : undefined;
   const checks = new Map(bundle.artifactChecks.map((c) => [c.artifactId, c]));
   const check = artifact && checks.get(artifact.id);
+  const shared = artifacts[0]?.derivedFromMappings;
+  const common = shared?.length && artifacts.every(a => a.derivedFromMappings.length === shared.length &&
+    a.derivedFromMappings.every((id, i) => shared[i] === id)) ? shared : null;
+
   function reveal(id: string) {
-    const target = document.getElementById(id);
-    if (target instanceof HTMLDetailsElement) target.open = true;
-    target?.focus();
-    target?.scrollIntoView({ block: "start" });
+    jump(document.getElementById(id));
+  }
+  function showEntries(index: number) {
+    const group = document.querySelectorAll<HTMLDetailsElement>("#result-diagnostics details")[index];
+    if (group) {
+      group.open = true;
+      jump(group.querySelector("summary"));
+    }
+  }
+  function follow(facet: string, index: number) {
+    select({facet, index});
+    requestAnimationFrame(() => jump(document.querySelector<HTMLElement>(".eng-result .eng-choice[aria-pressed=true]")));
   }
   return (
     <section className="eng-grid eng-result" aria-label="Result inspection">
-      <aside className="eng-panel eng-stack">
-        <h2>Result</h2>
+      <Rail title="Result" current={result.adapter.id + " · " + abbreviated(sha256)}>
         <div className="eng-receipt">
           <FamilyLabel family="result">{origin.kind}</FamilyLabel>
-          <strong>
-            {result.adapter.id} · {result.adapter.version}
-          </strong>
+          <strong>{result.adapter.id} · {result.adapter.version}</strong>
           <code>{abbreviated(sha256)}</code>
         </div>
         <Identity label="Operation" value={result.operation.id} />
         <Identity label="Instance" value={"instanceId" in origin ? origin.instanceId : "Unknown"} />
-        <button className="eng-choice" onClick={() => reveal("declared-mappings")}>
-          Mappings · {mappings.length}
+        <button className="eng-choice eng-facet" onClick={() => reveal("declared-mappings")}>
+          <Mark name="layers"/> Mappings <b>{mappings.length}</b>
         </button>
-        <button className="eng-choice" onClick={() => reveal("artifact-list")}>
-          Artifacts · {artifacts.length}
+        <button className="eng-choice eng-facet" onClick={() => reveal("artifact-list")}>
+          <Mark name="file"/> Artifacts <b>{artifacts.length}</b>
         </button>
-        <button className="eng-choice" onClick={() => reveal("result-diagnostics")}>
-          Diagnostics · {result.diagnostics.length} / Resolutions · {result.resolutions.length}
+        <button className="eng-choice eng-facet" onClick={() => showEntries(0)}>
+          <Mark name="pulse"/> Diagnostics <b>{result.diagnostics.length}</b>
         </button>
-        <button className="secondary-action" onClick={() => reveal("projection")}>
-          Return to projection
+        <button className="eng-choice eng-facet" onClick={() => showEntries(1)}>
+          <Mark name="link"/> Resolutions <b>{result.resolutions.length}</b>
         </button>
-      </aside>
+        <button className="eng-choice eng-facet" onClick={() => reveal("accounting-band")}>
+          <Mark name="inspect"/> Scenario accounting
+        </button>
+      </Rail>
       <div className="eng-panel eng-stack">
         <header className="eng-line">
-          <h1 tabIndex={-1} id="inspection-title">
-            Result inspection
-          </h1>
+          <h1 tabIndex={-1} id="inspection-title">Result inspection</h1>
+          <button className="secondary-action" onClick={() => reveal("projection")}>
+            <Mark name="back"/> Return to projection
+          </button>
           {handoff}
         </header>
         <div className="result-summary eng-cards">
           <Identity label="Producer outcome" value={result.result} />
           <Identity label="Current inputs" value={freshness.state} />
-          <Identity label="Result SHA-256" value={abbreviated(sha256)} />
+          <Identity label="Result SHA-256" value={sha256} />
         </div>
-        <small>{freshness.reason}</small>
-        <h2 tabIndex={-1} id="declared-mappings">
-          Producer-declared mappings
-        </h2>
-        <small>Core sources · mapping · target references. Each row is one producer statement.</small>
-        {!mappings.length && <p>No explicit mappings.</p>}
+        <small>{origin.kind} · {freshness.reason}</small>
+        <h2 tabIndex={-1} id="declared-mappings">Producer-declared mappings</h2>
+        {!mappings.length ? <p>No explicit mappings.</p> :
+          <div className="eng-map-key"><span>Core sources</span><span>Mapping</span><span>Target references</span></div>}
         {mappings.map((m, index) => (
-          <button
-            key={m.id}
-            className="eng-choice eng-mapping"
-            aria-pressed={m === mapping}
-            onClick={() => select({ facet: "mapping", index })}
-          >
+          <button key={m.id} className="eng-choice eng-mapping"
+            data-related={artifact?.derivedFromMappings.includes(m.id)}
+            aria-pressed={m === mapping} onClick={() => select({ facet: "mapping", index })}>
             <span>
               {m.sources.map((s, i) => (
-                <span key={i}>
-                  {s.id}
-                  <small>{s.domain}</small>
+                <span key={i} className="eng-object">
+                  <Mark name="layers"/><span><b>{s.id}</b><small>{s.domain}</small></span>
                 </span>
               ))}
               {!m.sources.length && "No sources"}
             </span>
-            <strong>{m.id}</strong>
+            <strong><Mark name="link"/> {m.id}</strong>
             <span>
               {m.targets.map((t, i) => (
-                <span key={i}>
-                  {t.id}
-                  <small>
-                    {t.namespace} · {t.kind}
-                  </small>
+                <span key={i} className="eng-object">
+                  <Mark name="layers"/><span><b>{t.id}</b><small>{t.namespace} · {t.kind}</small></span>
                 </span>
               ))}
               {!m.targets.length && "No targets"}
             </span>
           </button>
         ))}
-        <p className="eng-band">Scenario accounting · {accounting} · dispositions only</p>
+        <p id="accounting-band" tabIndex={-1} className="eng-band eng-line">
+          <strong>Scenario accounting</strong><span>{accounting}</span><small>Dispositions only</small>
+        </p>
         <h2 tabIndex={-1} id="artifact-list">
-          Result artifacts
+          Result artifacts {common && <small>From · {common.join(", ")}</small>}
         </h2>
-        {!artifacts.length && <p>No declared artifacts.</p>}
         <div className="eng-cards">
+          {!artifacts.length && <p>No declared artifacts.</p>}
           {artifacts.map((a, index) => {
             const c = checks.get(a.id);
+            const verified = c?.exists !== false && c?.sha256Matches === true;
             return (
-              <button
-                className="eng-choice"
-                key={a.id}
-                aria-pressed={artifact === a}
-                onClick={() => select({ facet: "artifact", index })}
-              >
-                <FamilyLabel family="result">{a.id}</FamilyLabel>
-                <small>
-                  {a.status} ·{" "}
-                  {c?.exists === false
-                    ? "Missing"
-                    : c?.sha256Matches === true
-                      ? "Digest verified at read"
-                      : c?.sha256Matches === false
-                        ? "Digest mismatch"
-                        : "Integrity unknown"}
+              <button className="eng-choice eng-document" key={a.id}
+                data-related={mapping && a.derivedFromMappings.includes(mapping.id)}
+                aria-pressed={artifact === a} onClick={() => select({ facet: "artifact", index })}>
+                <span className="eng-object"><Mark name="file"/>{a.mediaType ?? a.kind}</span>
+                <strong>{a.id}</strong>
+                <small>{a.status}</small>
+                <small className={verified ? "eng-ok" : "eng-caution"}>
+                  {verified && <Mark name="check"/>}
+                  {c?.exists === false ? "Missing" : verified ? "Digest verified at read" :
+                    c?.sha256Matches === false ? "Digest mismatch" : "Integrity unknown"}
                 </small>
-                <small>From · {a.derivedFromMappings.join(", ") || "no explicit mappings"}</small>
+                {!common && <small>From · {a.derivedFromMappings.join(", ") || "no explicit mappings"}</small>}
               </button>
             );
           })}
         </div>
-        <div id="result-diagnostics" tabIndex={-1}>
+        <div id="result-diagnostics">
           <ProducerDetails result={result} />
         </div>
       </div>
@@ -192,14 +193,18 @@ export function ResultInspection(props: Props) {
         <Identity label="Parent Result SHA-256" value={sha256} />
         {mapping && (
           <>
-            <strong>Projected · mapping</strong>
+            <strong className="eng-domain"><Mark name="link"/> Projected · mapping</strong>
             {mapping.sources.map((s, i) => (
-              <Identity key={i} label={s.domain} value={s.id} />
+              <Identity key={i} label={"Core source · " + s.domain} value={s.id} />
             ))}
             <Identity label="Profile bindings" value={mapping.profileBindings.join(", ") || "None"} />
             {mapping.targets.map((t, i) => (
-              <Identity key={i} label={t.namespace + " · " + t.kind} value={t.id} />
+              <Identity key={i} label={"Target · " + t.namespace + " · " + t.kind} value={t.id} />
             ))}
+            <strong>Derived artifacts</strong>
+            {artifacts.map((a,i) => a.derivedFromMappings.includes(mapping.id) &&
+              <button key={a.id} className="eng-follow" onClick={() => follow("artifact",i)}><Mark name="file"/> {a.id}</button>)}
+            {!artifacts.some(a => a.derivedFromMappings.includes(mapping.id)) && <small>None declared</small>}
           </>
         )}
         {artifact && (
@@ -218,7 +223,13 @@ export function ResultInspection(props: Props) {
               }
             />
             <span>Presence · {check?.exists == null ? "unknown" : check.exists ? "present" : "missing"}</span>
-            <p>Derived from · {artifact.derivedFromMappings.join(", ") || "no explicit mappings"}</p>
+            <strong>Derived from</strong>
+            {!artifact.derivedFromMappings.length && <small>No explicit mappings</small>}
+            {artifact.derivedFromMappings.map((id,i) => {
+              const index = mappings.findIndex(m => m.id === id);
+              return index < 0 ? <code key={i}>{id} · unresolved</code> :
+                <button key={i} className="eng-follow" onClick={() => follow("mapping",index)}><Mark name="link"/> {id}</button>;
+            })}
             {artifact.reason && <p>{artifact.reason}</p>}
           </>
         )}

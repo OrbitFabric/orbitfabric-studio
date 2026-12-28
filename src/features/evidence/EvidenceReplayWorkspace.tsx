@@ -1,8 +1,8 @@
-import { Identity, Inspector, abbreviated } from "../presentation/Engineering";
+import { Identity, Inspector, Rail, Mark, jump, abbreviated } from "../presentation/Engineering";
 import { familyForScenarioAtom } from "../presentation/familyMarkers";
 import { ResultFacts } from "./ResultFacts";
 import { FamilyLabel } from "../presentation/FamilyLabel";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { EvidenceUnderstandingModel, ReplayEvidenceRecord, ReplayProjection } from "../../convergence/evidenceUnderstanding";
 
 export function EvidenceReplayWorkspace({
@@ -35,20 +35,20 @@ export function EvidenceReplayWorkspace({
 
   const [picked, setPicked] = useState<{ manifest: string; id: string } | null>(null);
   const projection = selected?.projections.find((item) => item.resultSha256 === exact?.sha256);
+  // Group only the subject matches already resolved by the read model, within this manifest.
+  const groups = groupAssertions(selected?.directEvidence ?? [], projection?.evidence ?? [], model.scenarioEvidence);
   const inspected =
     (picked?.manifest === manifest?.sha256 && model.records.find((r) => r.id === picked?.id)) ||
-    selected?.directEvidence[0] ||
-    projection?.evidence[0] ||
-    exact?.evidence[0] ||
-    model.records[0];
+    groups[0]?.record || exact?.evidence[0] || (!selected && !exact ? model.records[0] : undefined);
   const historical = model.pending.evidence || model.failedReads.evidence;
-  function inspect(record: ReplayEvidenceRecord) {
+  const previous = useRef<HTMLElement | null>(null);
+  function inspect(record: ReplayEvidenceRecord, source: HTMLElement) {
+    previous.current = source;
     if (manifest) setPicked({ manifest: manifest.sha256, id: record.id });
+    requestAnimationFrame(() => jump(document.querySelector<HTMLElement>(".eng-evidence .eng-inspector")));
   }
   function browse() {
-    const panel = document.getElementById("record-browser");
-    panel?.focus();
-    panel?.scrollIntoView({ block: "start" });
+    jump(document.getElementById("record-browser"));
   }
 
   return (
@@ -65,8 +65,9 @@ export function EvidenceReplayWorkspace({
         </p>
       )}
       <div className="eng-grid eng-evidence">
-        <aside className="eng-panel eng-stack">
-          <h2>Scenario atoms</h2>
+        <Rail title={scenario ? "Scenario atoms" : "Records"} current={selected?.atomId ?? inspected?.id ?? "Choose"}>
+          {scenario && (model.failedReads.scenario || model.pending.scenario) &&
+            <strong className="eng-caution">Prior Scenario · refresh {model.pending.scenario ? "pending" : "failed"}</strong>}
           {scenario ? (
             <>
               <details>
@@ -93,12 +94,12 @@ export function EvidenceReplayWorkspace({
                           setPicked(null);
                         }}
                       >
-                        <span>{atom.declarationPosition}</span>
+                        <b>{atom.declarationPosition}</b>
                         <FamilyLabel family={familyForScenarioAtom(atom.kind)}>
                           {atom.kind.replaceAll("_", " ")}
                         </FamilyLabel>
                         <code>
-                          {atom.atomId} · {disposition ?? "unavailable"}
+                          {atom.atomId} · <span data-disposition={disposition}>{disposition ?? "unavailable"}</span>
                         </code>
                       </button>
                     </li>
@@ -107,64 +108,69 @@ export function EvidenceReplayWorkspace({
               </ol>
             </>
           ) : (
-            <p>Scenario atoms unavailable. Results and records remain independently selectable.</p>
+            <>
+              <p>Scenario atoms unavailable. Results and records remain independently selectable.</p>
+              {model.records.map(r => <button key={r.id} className="eng-choice"
+                onClick={e => inspect(r,e.currentTarget)}>
+                <strong className="eng-object"><Mark name="file"/>{r.id}</strong>
+                <small>{r.reference?.status ?? "unavailable"}</small>
+              </button>)}
+            </>
           )}
-        </aside>
+        </Rail>
         <section className="eng-panel eng-stack evidence-layout">
           <header className="eng-line">
-            <h1>Evidence investigation</h1>
+            <h1 id="evidence-title" tabIndex={-1}>Evidence investigation</h1>
             <strong>{exact?.origin.kind ?? "Independent browse"}</strong>
           </header>
           <div className="evidence-actions">
-            <div className="eng-line">
-              <span>Result · {exact ? abbreviated(exact.sha256) : "not selected"}</span>
+            <div className="eng-context">
+              <strong>Result</strong>
+              <div className="eng-stack">
+                {!exact && <span>{selectedSha ? "Requested identity unavailable" : "No Result selected"}</span>}
+                {model.results.map(r => (
+                  <button type="button" className="secondary-action result-choice" key={r.sha256}
+                    title={r.sha256} aria-pressed={r === exact} aria-disabled={!!busy}
+                    onClick={() => { if (!busy) { setPicked(null); onSelect?.(r.sha256); } }}>
+                    {r.adapterId}@{r.adapterVersion} · {r.operationId} · {abbreviated(r.sha256)}
+                    {r.source.startsWith("Historical") && <span> · Historical</span>}
+                  </button>
+                ))}
+              </div>
               <button type="button" className="secondary-action" disabled={busy !== null} onClick={onChooseResult}>
                 {busy === "result" ? "Reading Result…" : "Load Integration Result"}
               </button>
             </div>
-            <div className="eng-line">
-              <span>Evidence Set · {manifest ? abbreviated(manifest.sha256) : "not selected"}</span>
+            <div className="eng-context">
+              <strong>Evidence Set</strong>
+              <span>{manifest ? manifest.id + " · SHA " + abbreviated(manifest.sha256) : "No manifest selected"}</span>
               <button type="button" className="primary-action" disabled={busy !== null} onClick={onChooseEvidence}>
                 {busy === "evidence" ? "Reading Evidence…" : "Load Evidence Set"}
               </button>
             </div>
           </div>
-          {model.results.map((r) => (
-            <button
-              type="button"
-              className="secondary-action result-choice"
-              key={r.sha256}
-              title={r.sha256}
-              aria-pressed={r === exact}
-              aria-disabled={!!busy}
-              onClick={() => {
-                if (!busy) onSelect?.(r.sha256);
-              }}
-            >
-              {r.adapterId}@{r.adapterVersion} · {r.operationId} · {abbreviated(r.sha256)}
-              {r.source.startsWith("Historical") && <span> · Historical</span>}
-            </button>
-          ))}
-          {exact && (
-            <small>
-              {exact.source} · Producer {exact.operationResult} ·{" "}
-              {manifest
-                ? "Explicit Result subjects · " +
-                  subjectCount(exact.evidence) +
-                  " · Mapping or artifact subjects · " +
-                  subjectCount(exact.scopedEvidence)
-                : "Evidence Set unavailable"}
-            </small>
-          )}
-          {manifest && (
-            <div className="eng-line">
-              <span>
-                {manifest.id} · {model.records.filter((r) => r.reference?.status === "verified").length} references
-                verified at last read
-              </span>
-              <button className="secondary-action" onClick={browse}>
-                Browse records ({manifest.recordCount})
-              </button>
+          <div className="eng-line">
+            {exact && <button className="eng-follow" onClick={()=>jump(document.getElementById("exact-observation"))}>
+              <Mark name="inspect"/> Producer {exact.operationResult} · {exact.source}
+            </button>}
+            {manifest && <button className="secondary-action" onClick={browse}>Browse records ({manifest.recordCount})</button>}
+          </div>
+          {manifest && <small>{model.records.filter(r => r.reference?.status === "verified").length} references verified at last read
+            {exact && <> · Explicit Result subjects · {subjectCount(exact.evidence)} · Mapping or artifact subjects · {subjectCount(exact.scopedEvidence)}</>}
+          </small>}
+          {!selected && (
+            <div className="eng-stack">
+              {exact ? <>
+                <h2>Result without selected Scenario</h2>
+                <p>{exact.mappings.length} explicit mappings · {exact.artifacts.length} artifacts · Scenario accounting · {exact.accounting}</p>
+                <p>{exact.result.diagnostics.length} diagnostics · {exact.result.resolutions.length} resolutions</p>
+                <button className="secondary-action" onClick={()=>jump(document.getElementById("exact-observation"))}>
+                  Inspect producer details and explicit subjects
+                </button>
+              </> : <h2>Independent record browser</h2>}
+              {!manifest && <p>Load an Evidence Set to inspect curator assertions independently of Results and Scenarios.</p>}
+              {manifest && !model.records.length && <p>No records declared.</p>}
+              {manifest && <button className="eng-follow" onClick={browse}>Review all authored subjects</button>}
             </div>
           )}
           {selected && scenario && (
@@ -174,7 +180,7 @@ export function EvidenceReplayWorkspace({
               </h2>
               <div className="eng-cards">
                 <section className="eng-receipt">
-                  <strong>DECLARED</strong>
+                  <strong className="eng-object"><Mark name="layers"/> DECLARED</strong>
                   {selected.references.map(({ entity }, i) => (
                     <Identity key={i} label={entity.domain} value={entity.id} />
                   ))}
@@ -191,12 +197,12 @@ export function EvidenceReplayWorkspace({
                   </details>
                 </section>
                 <div className="eng-receipt eng-projected">
-                  <strong>PROJECTED</strong>
+                  <strong className="eng-object"><Mark name="link"/> PROJECTION</strong>
                   {projection ? (
                     <>
-                      <span>
+                      <strong data-disposition={projection.disposition}>
                         {projection.disposition} · {projection.availability}
-                      </span>
+                      </strong>
                       {projection.mappings.map((m) => (
                         <div key={m.id}>
                           <strong>{m.id}</strong>
@@ -213,7 +219,7 @@ export function EvidenceReplayWorkspace({
                           {projection.availability === "current" ? "0 explicit mappings" : "Mappings unavailable"}
                         </span>
                       )}
-                      <details>
+                      <details key={selected.atomId + projection.resultSha256} open={projection.disposition !== "projected"}>
                         <summary>Disposition reason</summary>
                         {projection.reason}
                       </details>
@@ -225,7 +231,11 @@ export function EvidenceReplayWorkspace({
               </div>
               {projection && (
                 <article className="replay-lane">
-                  <strong>Artifact relations · explicit mapping IDs</strong>
+                  <div className="eng-line">
+                    <strong className="eng-object"><Mark name="file"/> Generated · explicit artifact relations</strong>
+                    <ExactProjectionProvenance projection={projection} scenarioSha256={scenario.sha256} atomId={selected.atomId} />
+                  </div>
+                  {projection.mappings.length > 0 && <span>Mapping selection · {projection.mappings.map(m => m.id).join(", ")}</span>}
                   <div className="eng-cards">
                     {projection.artifacts.map((a) => (
                       <details key={a.id}>
@@ -243,43 +253,33 @@ export function EvidenceReplayWorkspace({
                         : "Artifact relations unavailable"}
                     </span>
                   )}
-                  {projection.evidence.map((r) => (
-                    <button key={r.id} className="eng-choice" onClick={() => inspect(r)}>
-                      {r.id} · {r.reference?.status ?? "unavailable"}
-                      {r.matchedSubjects.map(({ subject, state }, i) => (
-                        <span key={i}>
-                          {subject.type === "integration_mapping"
-                            ? "Scoped mapping · " + subject.mappingId
-                            : subject.type === "integration_artifact"
-                              ? "Scoped artifact · " + subject.artifactId
-                              : subject.type}{" "}
-                          · {state}
-                        </span>
-                      ))}
-                    </button>
-                  ))}
-                  {!projection.evidence.length && <small>No explicit mapping or artifact subject</small>}
-                  <ExactProjectionProvenance
-                    projection={projection}
-                    scenarioSha256={scenario.sha256}
-                    atomId={selected.atomId}
-                  />
                 </article>
               )}
-              <div className="direct-evidence">
-                <strong>Associated · independent curator assertions</strong>
-                {selected.directEvidence.map((r) => (
-                  <button key={r.id} className="eng-choice" onClick={() => inspect(r)}>
-                    Direct atom · {selected.atomId} · {r.id} · {r.reference?.status ?? "unavailable"}
-                  </button>
-                ))}
-                {!selected.directEvidence.length && <p>No direct atom subject in loaded records</p>}
-                {model.scenarioEvidence.map((r) => (
-                  <button key={r.id} className="eng-choice" onClick={() => inspect(r)}>
-                    Scenario · {r.id}
-                  </button>
-                ))}
-              </div>
+              <section className="direct-evidence">
+                <strong className="eng-object"><Mark name="layers"/> Associated · independent curator assertions</strong>
+                {!manifest ? <p>Load an Evidence Set to inspect associations.</p> :
+                  !groups.length ? <p>No explicit subject for this atom, Scenario or projection.</p> :
+                  groups.map(({record,direct,scoped,scenario:scenarioClaims}) => (
+                    <button key={record.id} className="eng-choice eng-assertion"
+                      aria-pressed={inspected?.id === record.id} onClick={e => inspect(record,e.currentTarget)}>
+                      <strong>{record.id}</strong>
+                      <span className={scoped.length ? "eng-scoped" : undefined}>
+                        {historical ? "Historical" : "Reference"} · {record.reference?.status ?? "unavailable"}
+                      </span>
+                      <span className="eng-subjects">
+                        {direct.map(({state},i) => <span key={i}>Direct atom · {selected.atomId} · {state}</span>)}
+                        {scoped.map(({subject,state},i) => <span key={i}>
+                          {subject.type === "integration_mapping" ? "Scoped mapping · " + subject.mappingId :
+                            subject.type === "integration_artifact" ? "Scoped artifact · " + subject.artifactId :
+                            subject.type} · {state}
+                        </span>)}
+                        {scenarioClaims.map(({state},i) => <span key={i}>Scenario · {state}</span>)}
+                      </span>
+                    </button>
+                  ))}
+                {manifest && !selected.directEvidence.length && <small>No direct atom subject in loaded records</small>}
+                {manifest && !projection?.evidence.length && <small>No explicit mapping or artifact subject for this selection</small>}
+              </section>
             </>
           )}
           <small>Runtime observation unavailable · Verification verdict unavailable</small>
@@ -287,6 +287,13 @@ export function EvidenceReplayWorkspace({
         <Inspector title={inspected?.id ?? "No record selected"}>
           {manifest && inspected ? (
             <>
+              <div className="eng-line">
+                <button className="eng-follow" onClick={() => {
+                  const from = previous.current;
+                  jump(from?.isConnected && from.offsetWidth ? from : document.getElementById("evidence-title"));
+                }}><Mark name="back"/> Return to selection</button>
+                <small>{groups.some(g => g.record.id === inspected.id) ? "Matched subject" : "Independent record"}</small>
+              </div>
               <Identity label="Curator" value={manifest.curator} />
               <Identity label="Manifest SHA-256" value={manifest.sha256} />
               <Identity label="Reference SHA-256" value={inspected.sha256} />
@@ -300,15 +307,21 @@ export function EvidenceReplayWorkspace({
               )}
               <strong>{inspected.subjects.length} authored subjects</strong>
               {summarizeSubjects(inspected.subjects).map((item) => (
-                <span key={item.key}>
-                  {item.count} · {item.type} · {item.state}
-                </span>
+                <div className="eng-subject-count" key={item.key}>
+                  <b>{item.count}</b><span>{item.type.replaceAll("_"," ")}</span><small>{item.state}</small>
+                </div>
               ))}
               <EvidenceRecord key={manifest.sha256 + ":" + inspected.id} record={inspected} />
               <small>Digest checks establish byte integrity only. Subjects are independent.</small>
             </>
           ) : (
-            <p>Load a curator manifest to inspect its records.</p>
+            <>
+              {exact && <><Identity label={exact.origin.kind} value={exact.sha256} />
+                <Identity label="Operation" value={exact.operationId}/>
+                <Identity label="Producer outcome" value={exact.operationResult}/></>}
+              <p>{manifest ? "Browse records to inspect independent assertions." : "Load a curator manifest to inspect its records."}</p>
+              {manifest && <button className="secondary-action" onClick={browse}>Browse all records</button>}
+            </>
           )}
         </Inspector>
       </div>
@@ -323,7 +336,7 @@ export function EvidenceReplayWorkspace({
           </h2>
           <p>Retained observations · integrity at read time only. Operation status is not a runtime verdict.</p>
           {exact ? (
-            <article className="exact-result" key={exact.sha256}>
+            <article className="exact-result" id="exact-observation" tabIndex={-1} key={exact.sha256}>
               <p>
                 {exact.source} · {exact.locator}
               </p>
@@ -380,12 +393,7 @@ export function EvidenceReplayWorkspace({
               <button
                 className="secondary-action"
                 aria-pressed={r.id === inspected?.id}
-                onClick={() => {
-                  inspect(r);
-                  const inspector = document.querySelector<HTMLElement>(".eng-evidence .eng-inspector");
-                  inspector?.focus();
-                  inspector?.scrollIntoView({ block: "start" });
-                }}
+                onClick={e => inspect(r,e.currentTarget)}
               >
                 Inspect {r.id}
               </button>
@@ -424,6 +432,20 @@ export function ExactProjectionProvenance({
 }
 
 
+
+// Record IDs are local to the single loaded Evidence Set. Never compare reference digests.
+export function groupAssertions(direct: ReplayEvidenceRecord[], scoped: ReplayEvidenceRecord[], scenario: ReplayEvidenceRecord[]) {
+  type Claims = ReplayEvidenceRecord["matchedSubjects"];
+  const groups = new Map<string,{record:ReplayEvidenceRecord; direct:Claims; scoped:Claims; scenario:Claims}>();
+  for (const [kind, records] of [["direct",direct],["scoped",scoped],["scenario",scenario]] as const) {
+    for (const record of records) {
+      const group = groups.get(record.id) ?? {record, direct:[], scoped:[], scenario:[]};
+      group[kind] = record.matchedSubjects;
+      groups.set(record.id,group);
+    }
+  }
+  return [...groups.values()];
+}
 
 function subjectCount(records: ReplayEvidenceRecord[]) {
   return records.reduce((sum, record) => sum + record.matchedSubjects.length, 0);
