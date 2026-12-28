@@ -424,7 +424,7 @@ function App() {
     let selected: string | null = null;
     setEvidenceBusy("evidence");
     try {
-      selected = sourcePath ?? await open({ multiple: false, directory: false, title: "Load retained Evidence Set", filters: [{ name: "Evidence Set", extensions: ["json"] }] });
+      selected = sourcePath ?? await open({ multiple: false, directory: false, title: expectedManifestSha256 ? "Locate identical manifest" : "Load retained Evidence Set", filters: [{ name: "Evidence Set", extensions: ["json"] }] });
       if (!current() || typeof selected !== "string") return;
       setEvidenceFailure(null);
       const request = { ...ticket, targetPath: selected, expectedManifestSha256, mode: expectedManifestSha256 ? "refresh" as const : "replace" as const };
@@ -634,6 +634,7 @@ function App() {
       if (!primary || primary !== workspacePrimaryRef.current || !primary.isConnected) return;
       document.querySelector(".studio-main-surface")?.scrollTo(0,returnContext.top);
       primary.scrollTo(0,returnContext.primaryTop);
+      if (returnContext.result) primary.querySelector<HTMLButtonElement>("#open-exact-result")?.focus({preventScroll:true});
     });
     setReturnContext(null);
   }
@@ -801,6 +802,7 @@ function App() {
                   setReturnContext({view:state.view, inspection, result:true,selection:state.selection,primaryTop:workspacePrimaryRef.current?.scrollTop??0,
                     top:document.querySelector(".studio-main-surface")?.scrollTop??0});
                   changeWorkspaceView("evidence");
+                  requestAnimationFrame(()=>workspacePrimaryRef.current?.querySelector<HTMLButtonElement>(".replay-controls button")?.focus());
                   void chooseReplayResult(reference.resultPath, reference);
                 }}
                 session={session}
@@ -818,20 +820,24 @@ function App() {
               </div>}
             {state.view === "evidence" ? (
               <><div className="experience-tools"><button className="secondary-action" onClick={()=>changeWorkspaceView("scenarios")}>Browse Scenario sources</button><button className="secondary-action" onClick={()=>changeWorkspaceView("integrations")}>Installed, desired and registered resources</button></div>
+              <details className="eng-panel"><summary>Result and Evidence source folders</summary>
               <SourceBrowser kind="result" onLoad={inventoryLoad(chooseReplayResult)} disabled={isOpeningReplacement||!!evidenceBusy}/>
               <SourceBrowser kind="evidence" onLoad={inventoryLoad(chooseEvidenceSet)} disabled={isOpeningReplacement||!!evidenceBusy}/>
+              </details>
               {(returnContext?.result || resultFailure || selectedResult || state.evidence.accepted) &&
               <section className="direct-evidence replay-controls" aria-live="polite">
                 {returnContext?.result && <button className="secondary-action" onClick={returnToContext}>Return to Integration Result</button>}
                 {resultFailure && <p role="alert" className="evidence-failure">{resultFailure}</p>}
                 {selectedResult && <>
-                  <strong>{selectedResult.origin.kind} · {Object.values(selectedResult.context).join(" / ")}</strong>
-                  <p>Expected SHA-256 · {selectedResult.expectedResultSha256} · {selectedResult.resultPath}</p>
+                  <details open={!!resultFailure}><summary>Exact Result request · generation {selectedResult.membership.generation}</summary><strong>{selectedResult.origin.kind} · {Object.values(selectedResult.context).join(" / ")}</strong>
+                  <p>Expected SHA-256 · {selectedResult.expectedResultSha256} · {selectedResult.resultPath}</p></details>
                   <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(selectedResult.resultPath, selectedResult)}>Retry exact Result</button>
                   <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement} onClick={()=>!evidenceBusy && void chooseReplayResult(undefined, selectedResult, true)}>Locate identical Result</button>
                 </>}
                 {state.evidence.accepted && <button className="secondary-action" aria-disabled={!!evidenceBusy || isOpeningReplacement}
                   onClick={()=>!evidenceBusy && void chooseEvidenceSet(state.evidence.accepted!.targetPath,state.evidence.accepted!.manifestSha256)}>Refresh exact manifest and references</button>}
+                {state.evidence.accepted && <button className="secondary-action" disabled={!!evidenceBusy || isOpeningReplacement}
+                  onClick={()=>void chooseEvidenceSet(undefined,state.evidence.accepted!.manifestSha256)}>Locate identical manifest</button>}
               </section>}
               <EvidenceReplayWorkspace selectedSha={selectedResult?.expectedResultSha256}
                 onSelect={sha=>{
