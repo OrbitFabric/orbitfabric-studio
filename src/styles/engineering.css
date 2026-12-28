@@ -137,3 +137,10 @@
 .eng-evidence .direct-evidence > strong { color: var(--gold,var(--warning)); }
 .eng-evidence .eng-inspector .evidence-record { padding: 4px 0; }
 .eng-grid .eng-choice[aria-pressed=true]:focus-visible { outline: 2px solid var(--gold,var(--warning)); }
+
+/* Once the shell stacks these controls, flex-basis measures height. */
+@media (max-width: 720px) {
+  .eng-prep .execution-trust > div,
+  .eng-prep .run-readiness { flex: 0 1 auto; }
+  .eng-prep .run-readiness { align-items: center; }
+}
