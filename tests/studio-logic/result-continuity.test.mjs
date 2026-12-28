@@ -125,3 +125,56 @@ test("R07 producer failure, warning and resolutions render independently of Scen
     assert.deepEqual(model.atoms,[]);
   }
 });
+
+const {renderToStaticMarkup} = require("react-dom/server");
+const {createElement} = require("react");
+const {ResultInspection} = require("../../.test-dist/features/integrations/ResultInspection.js");
+function inspectSynthetic(changes) {
+  return renderToStaticMarkup(createElement(ResultInspection,{
+    result:{...parseSelectedIntegrationResult(original),...changes}, bundle:bundle(original),
+    origin:{kind:"Retained replay"}, gateway:{}, sha256:sha(original), freshness:{state:"unknown",reason:"No current inputs"}
+  }));
+}
+
+test("E04 synthetic empty collections are distinct from invalid and unavailable facts",()=>{
+  const html=inspectSynthetic({mappings:[],artifacts:[]});
+  assert.match(html,/No explicit mappings/);
+  assert.match(html,/No declared artifacts/);
+  assert.match(html,/No current inputs/);
+  for (const key of ["mappings","artifacts","resolutions","diagnostics"]) {
+    const raw=JSON.parse(original);
+    delete raw[key];
+    assert.throws(()=>parseSelectedIntegrationResult(JSON.stringify(raw)));
+  }
+});
+
+test("E04 synthetic plural and empty endpoints keep one row per declaration",()=>{
+  const m={id:"many",sources:["left","right"].map(id=>({domain:"commands",id})),
+    targets:["first","second"].map(id=>({namespace:"some.ns",kind:"kind",id})),profileBindings:["binding.one"]};
+  const html=inspectSynthetic({mappings:[m,{...m,id:"none",sources:[],targets:[]}],
+    artifacts:[{id:"unrelated",kind:"custom",status:"unknown",derivedFromMappings:[]}]});
+  assert.equal(html.match(/eng-choice eng-mapping/g).length,2);
+  for(const label of ["left","right","first","second","binding.one","No sources","No targets","no explicit mappings","Integrity unknown"]) assert.ok(html.includes(label),label);
+});
+
+test("E04 synthetic nonempty diagnostics and resolutions retain ownership and binding",()=>{
+  const html=inspectSynthetic({diagnostics:[{severity:"WARNING",code:"D45",message:"Missing property",
+    owner:"package",producer:"adapter",phase:"prepare",sources:[],targets:[],profileBindings:["binding.one"]}],
+    resolutions:[{id:"res1",property:"mode",origin:"explicit",sources:[],binding:"binding.two",value:false}]});
+  for(const label of ["WARNING","D45","Missing property","package","prepare","res1","mode","explicit","binding.two"]) assert.ok(html.includes(label));
+});
+
+test("E07 exact manifest relocation retains only the original observation while pending or failed",()=>{
+  const {beginEvidenceRequest,failEvidenceHydration,acceptEvidenceObservation}=require("../../.test-dist/convergence/evidenceSlot.js");
+  const manifestSha256=sha(fixture("evidence-set.json"));
+  const accepted={targetPath:"first",manifestSha256,records:[],membership,manifest:{records:[]}};
+  const move={...ticket,mode:"refresh",expectedManifestSha256:manifestSha256,targetPath:"moved"};
+  const pending=beginEvidenceRequest({accepted},move);
+  assert.equal(pending.accepted,accepted);
+  const next={...accepted,targetPath:"moved"};
+  assert.equal(acceptEvidenceObservation(pending,move,{...next,manifestSha256:sha("other")},{},{}),pending);
+  assert.equal(failEvidenceHydration(pending,move,{class:"transport",message:"missing"}).accepted,accepted);
+  assert.equal(acceptEvidenceObservation(pending,move,next,{},{}).accepted.targetPath,"moved");
+  assert.equal(beginEvidenceRequest({accepted},{...move,mode:"replace"}).accepted,null);
+  assert.equal(beginEvidenceRequest({accepted},{...move,expectedManifestSha256:sha("other")}).accepted,null);
+});
