@@ -49,16 +49,12 @@ export function SurfaceCaptureButton({
       return;
     }
 
-    const restoreReadingPosition = preserveCaptureReadingPosition(
-      document.querySelector<HTMLElement>(CAPTURE_SURFACE_SELECTOR),
-    );
-
-    // Capture layout must be active before the renderer performs any measurement.
-    // React state updates are asynchronous, so the body attribute is the synchronous
-    // source of truth for capture-only CSS expansion.
-    if (!document.querySelector(`${CAPTURE_SURFACE_SELECTOR} .scenario-layout`)) {
-      document.body.setAttribute("data-studio-capture", "active");
-    }
+    const surface = document.querySelector<HTMLElement>(CAPTURE_SURFACE_SELECTOR);
+    // Only the graph renderer still requires the live capture CSS. Standard
+    // and Scenario exports expand isolated copies, including during save.
+    const graph = surface?.querySelector(".react-flow") && !surface.querySelector(".scenario-layout");
+    const restoreReadingPosition = graph ? preserveCaptureReadingPosition(surface) : null;
+    if (graph) document.body.setAttribute("data-studio-capture", "active");
 
     setCaptureState({
       phase: "capturing",
@@ -87,7 +83,7 @@ export function SurfaceCaptureButton({
       resetLater();
     } finally {
       document.body.removeAttribute("data-studio-capture");
-      restoreReadingPosition();
+      restoreReadingPosition?.();
     }
   }, [captureState.phase, disabled, missionId, resetLater, selection, view]);
 
@@ -128,7 +124,8 @@ export function SurfaceCaptureButton({
     <button
       className="secondary-action capture-action"
       type="button"
-      disabled={disabled || captureState.phase === "capturing"}
+      disabled={disabled}
+      aria-disabled={disabled || captureState.phase === "capturing"}
       title={captureState.detail}
       aria-label="Capture full current Studio surface as PNG"
       data-capture-phase={captureState.phase}
