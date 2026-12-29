@@ -40,6 +40,7 @@ export interface ReplayAtom {
   kind: string;
   declarationPosition: number;
   declaration: unknown;
+  references: {role:string; entity:{domain:string; id:string}}[];
   projections: ReplayProjection[];
   directEvidence: ReplayEvidenceRecord[];
 }
@@ -70,6 +71,7 @@ export function buildEvidenceUnderstanding(
     kind: atom.kind,
     declarationPosition: index + 1,
     declaration: atom.declaration,
+    references: atom.references,
     projections: results.map((result) => projectionForAtom(result, atom.id, loaded, evidence)),
     directEvidence: recordsForAtom(evidence, loaded.source.scenarioSha256, atom.id),
   })) : [];
@@ -77,6 +79,8 @@ export function buildEvidenceUnderstanding(
   return {
     scenario: loaded ? { id: loaded.scenario.id, sha256: loaded.source.scenarioSha256 } : null,
     atoms,
+    scenarioEvidence: loaded ? selectRecords(evidence, subject => subject.type === "scenario_source" &&
+      subject.scenarioId === loaded.scenario.id && subject.scenarioSha256 === loaded.source.scenarioSha256) : [],
     results: results.map((result) => ({
       sha256: result.resultSha256,
       result: result.result,

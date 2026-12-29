@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const { AttentionGate } = require("../../.test-dist/features/attention/attention.js");
+const { AttentionGate } = require("../../.test-dist/features/attention/attentionGate.js");
 const event = {kind:"suggestion",identity:'["entity","commands","payload.stop_acquisition"]',meaning:"participation",origin:"user",trigger:"1"};
 test("presentation suppresses hydration, render, disabled and unchanged score-only recomputation", () => {
   const gate=new AttentionGate(), context={};
@@ -38,7 +38,7 @@ test("explicit changed outcomes supersede presentation without altering the inpu
 });
 
 test("camera clipping uses graph bounds independently of reader scroll", () => {
-  const {cameraVisibility} = require("../../.test-dist/features/attention/attention.js");
+  const {cameraVisibility} = require("../../.test-dist/features/attention/attentionGate.js");
   const camera = {left:20, right:420, top:900, bottom:1150};
   assert.equal(cameraVisibility(undefined,camera),"absent");
   assert.equal(cameraVisibility({...camera,left:400,right:460},camera),"partial");
