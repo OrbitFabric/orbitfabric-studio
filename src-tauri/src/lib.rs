@@ -1,3 +1,4 @@
+mod path_identity;
 mod managed_projection;
 mod question_rank;
 mod adapter_lifecycle;

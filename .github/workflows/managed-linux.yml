@@ -1,0 +1,53 @@
+name: Linux managed desktop
+on:
+  push:
+    branches: [studio/ire-03r2-cross-platform-path-identity]
+permissions:
+  contents: read
+concurrency:
+  group: managed-linux-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      D: /home/runner/ofr2
+      VITE_STUDIO_VISUAL_IDENTITY: dark-dimmed
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Native dependencies and isolated public installations
+        run: |
+          git log -1 --format="%H %T"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev webkit2gtk-driver libayatana-appindicator3-dev librsvg2-dev libxdo-dev xdotool xvfb xauth dbus-x11
+          python -u tools/test/managed/install.py "$D"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: "true"
+      - name: Build and bind production assets
+        run: |
+          npm ci
+          npm run build
+          cargo build --locked --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
+          test -z "$(git status --porcelain)"
+          (git log -1 --format="%H %T"; rustc -vV; pkg-config --modversion webkit2gtk-4.1; sha256sum src-tauri/target/debug/orbitfabric-studio) | tee "$D/ev/receipt.txt"
+      - name: Managed projections, Capture, replay and adverse cases
+        run: |
+          LANG=C.UTF-8 LC_ALL=C.UTF-8 dbus-run-session -- xvfb-run -a -s '-screen 0 1672x1000x24' bash tools/test/managed/linux.sh "$D"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-managed-receipt
+          path: /home/runner/ofr2/ev
+          if-no-files-found: error

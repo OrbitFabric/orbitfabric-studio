@@ -1,3 +1,4 @@
+import { bindsLocator } from "../integrations/pathIdentity";
 import type { IntegrationGateway } from "../integrations/IntegrationGateway";
 import type { IntegrationIntegrityIssue } from "../integrations/contracts";
 import { parseIntegrationResult, validateIntegrationResult } from "../integrations/result";
@@ -32,6 +33,9 @@ export class IntegrationResultHydrator {
 
   async hydrate(request: IntegrationContextRequest): Promise<IntegrationResultObservation> {
     const bundle = await this.gateway.readResultBundle(request.resultPath);
+    if (request.expectedResultSha256 !== undefined && !bindsLocator(request.resultPath, bundle)) {
+      throw new IntegrationResultConsistencyError("Selected Result location changed.");
+    }
     const resultSha256 = await sha256Utf8(bundle.resultText);
     if (request.expectedResultSha256 !== undefined && request.expectedResultSha256 !== resultSha256) {
       let observed = "malformed Result";

@@ -134,3 +134,33 @@ test("A04 malformed Result, disagreeing envelope or wrong actual argv is never a
   assert.throws(()=>run({...call,args:[]}),/receipt/);
   assert.throws(()=>run({...call,stdout:JSON.stringify({...receipt,argv:["/wrong"]})}),/receipt/);
 });
+
+const { bindsLocator } = require("../../.test-dist/integrations/pathIdentity.js");
+const { child } = require("../../.test-dist/integrations/installed.js");
+test("R2 aliases require an explicit native binding for this exact locator", () => {
+  const raw = "C:\\state\\second\\manifest.json";
+  const path = "\\\\?\\" + raw;
+  assert(bindsLocator(raw, { path, boundPath: raw }));
+  assert(!bindsLocator(raw, { path }));
+  assert(!bindsLocator(raw, { path: raw, boundPath: null }));
+  assert(!bindsLocator(raw, { path, boundPath: raw.toUpperCase() }));
+  assert(!bindsLocator(raw, { path: path.replace("second","first"), boundPath: raw }));
+  assert(!bindsLocator("/a", { path: "/A", boundPath: "/a" }));
+  assert(!bindsLocator(raw, { resultPath: path + ".copy", boundPath: raw }));
+});
+test("R2 portable children preserve native separators and reject traversal", async () => {
+  const root = "C:\\work";
+  assert.equal(child("/a\\b","data/f"), "/a\\b/data/f");
+  assert.equal(child(root,"data/f"), "C:\\work\\data\\f");
+  const p = structuredClone(prep);
+  p.inputManifest = child(root, "input");
+  p.sources = [];
+  p.input.surfaces[0].path = "data/f";
+  const read = async path => ({path: "\\\\?\\" + path, boundPath:path, text:"{}"});
+  await checkSources(p, read);
+  await assert.rejects(checkSources(p, async path => ({...await read(path), boundPath:null})),/changed/);
+  for (const path of ["../out", "a/./b", "C:outside", "a\\..\\b", "/a", "a//b"]) {
+    p.input.surfaces[0].path = path;
+    await assert.rejects(checkSources(p, read),/surface/);
+  }
+});

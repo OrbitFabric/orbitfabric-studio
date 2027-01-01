@@ -273,6 +273,7 @@ export type IntegrationBundleFileCheck = {
 };
 
 export type IntegrationBundleRead = {
+  boundPath?: string | null;
   resultPath: string;
   resultText: string;
   artifactChecks: IntegrationBundleFileCheck[];

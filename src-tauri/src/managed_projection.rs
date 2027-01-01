@@ -1,6 +1,7 @@
 // The same process environment as list, verify and Mission export. Never resolve an
 // adapter by name. Only Core interprets the installed record and spawns the adapter.
-use super::{canonicalize_executable, display_path, run_core_command, CoreInvocationResult};
+use super::{canonicalize_executable, run_core_command, CoreInvocationResult};
+use super::path_identity::bound_locator;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -22,7 +23,7 @@ struct Binding {
 
 fn exact(path: &str) -> Result<(), String> {
     if !Path::new(path).is_absolute()
-        || display_path(&canonicalize_executable(Path::new(path))?) != path
+        || bound_locator(path, &canonicalize_executable(Path::new(path))?).is_none()
     {
         return Err(format!("Missing or changed absolute path: {path}"));
     }
@@ -48,6 +49,10 @@ fn execute(
     exact(&executable)?;
     exact(&request.input_set_manifest_path)?;
     exact(&request.profile_path)?;
+    let output = super::canonicalize_existing_dir(&request.output_dir)?;
+    if bound_locator(&request.output_dir, &output).is_none() {
+        return Err("Reserved output location changed".into());
+    }
     if instance_id.is_empty() || instance_id.starts_with('-') || request.operation.is_empty() {
         return Err("Missing operation or invalid instance".into());
     }
@@ -120,7 +125,7 @@ pub(crate) fn projection_context(
 #[tauri::command]
 pub(crate) fn reserve_projection_output(root: String, attempt: String) -> Result<String, String> {
     let parent = super::canonicalize_existing_dir(&root)?;
-    if display_path(&parent) != root
+    if bound_locator(&root, &parent).is_none()
         || !attempt.starts_with("projection-")
         || !attempt
             .chars()
@@ -128,16 +133,20 @@ pub(crate) fn reserve_projection_output(root: String, attempt: String) -> Result
     {
         return Err("Invalid attempt or changed output root".into());
     }
-    let dir = parent.join(attempt);
+    let dir = parent.join(&attempt);
     std::fs::create_dir(&dir).map_err(|e| format!("Cannot reserve fresh output: {e}"))?;
-    Ok(display_path(&dir))
+    // Retain the selected spelling for consent and the Core protocol.
+    let requested = Path::new(&root).join(attempt);
+    let observed = dir.canonicalize().map_err(|e| e.to_string())?;
+    bound_locator(requested.to_str().ok_or("Non-UTF-8 output")?, &observed)
+        .ok_or_else(|| "Reserved output location changed".into())
 }
 
 #[test]
 fn existing_attempt_is_never_reused() {
     let dir = std::env::temp_dir().canonicalize().unwrap();
     let name = format!("projection-test-{}", std::process::id());
-    let root = display_path(&dir);
+    let root = super::display_path(&dir);
     let output = reserve_projection_output(root.clone(), name.clone()).unwrap();
     assert!(reserve_projection_output(root.clone(), name).is_err());
     assert!(reserve_projection_output(root, "projection-../escape".into()).is_err());

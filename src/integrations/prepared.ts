@@ -1,3 +1,4 @@
+import { bindsLocator } from "./pathIdentity";
 import type { CoreInvocationResult } from "../core/contracts";
 import type { InstalledAdapterRecord } from "../convergence/adapterLifecycleContracts";
 import type { CoreIntegrationInputSet, IntegrationAdapterInvocation, IntegrationBundleRead,
@@ -48,17 +49,17 @@ export function consentFor(preparation: Preparation) {
   return JSON.stringify(preparation);
 }
 
-export async function checkSources(p: Preparation, read: (path: string) => Promise<{path:string; text:string}>) {
+export async function checkSources(p: Preparation, read: (path: string) => Promise<{path:string; boundPath?:string|null; text:string}>) {
   async function check(path: string, digest: string | null, label: string) {
     const file = await read(path);
-    if (!digest || file.path !== path || await sha256Utf8(file.text) !== digest)
+    if (!digest || !bindsLocator(path, file) || await sha256Utf8(file.text) !== digest)
       throw new Error(label + " changed. Prepare again.");
   }
   await check(p.inputManifest, p.inputDigest, "Input manifest");
   const parent = p.inputManifest.slice(0, Math.max(p.inputManifest.lastIndexOf("/"), p.inputManifest.lastIndexOf("\\")));
   for (const surface of p.input.surfaces) {
     if (surface.status !== "available") continue;
-    if (!surface.path || surface.path.split(/[\\/]/).some(s => !s || s === ".." || s.includes(":")))
+    if (!surface.path || surface.path.split(/[\\/]/).some(s => !s || s === "." || s === ".." || s.includes(":")))
       throw new Error("Unusable Input Set surface path.");
     await check(child(parent, surface.path), surface.sha256, surface.role);
   }

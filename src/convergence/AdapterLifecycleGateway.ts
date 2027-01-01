@@ -1,6 +1,7 @@
 import type { CoreInvocationResult } from "../core/contracts";
 
 export interface LifecycleTextRead {
+  boundPath?: string | null;
   path: string;
   text: string;
 }

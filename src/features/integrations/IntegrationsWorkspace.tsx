@@ -1,3 +1,4 @@
+import { bindsLocator } from "../../integrations/pathIdentity";
 import { ResultInspection } from "./ResultInspection";
 import { Inspector, Identity, Rail, Mark, abbreviated } from "../presentation/Engineering";
 import { ResultFacts, ProducerDetails } from "../evidence/ResultFacts";
@@ -272,7 +273,7 @@ export function IntegrationsWorkspace({
       const validation = validateIntegrationResult(result, bundle);
       const sha256 = await sha256Utf8(bundle.resultText);
       if (ticket !== selection.current) return;
-      if (expected !== sha256 || result.adapter.id !== packageDescriptor.adapterId ||
+      if (!bindsLocator(path, bundle) || expected !== sha256 || result.adapter.id !== packageDescriptor.adapterId ||
           result.adapter.version !== packageDescriptor.adapterVersion || result.result === "failed" ||
           result.integration.id !== packageDescriptor.integrationId) throw new Error("Historical Result identity changed.");
       if (!validation.usable) {
@@ -476,7 +477,7 @@ export function IntegrationsWorkspace({
       outcome.outcome = "Invalid Result";
       const path = child(p.outputDir, "integration_result.json");
       const bundle = await integrationGateway.readResultBundle(path);
-      if (bundle.resultPath !== path || ("resultText" in call && call.resultText !== bundle.resultText))
+      if (!bindsLocator(path, bundle) || ("resultText" in call && call.resultText !== bundle.resultText))
         throw new Error("Result location or contents changed.");
       outcome.resultSha256 = await sha256Utf8(bundle.resultText);
       const assessment = "resultText" in call ? assessAdapterInvocation(descriptor, run, call, bundle)
