@@ -41,7 +41,14 @@ mod tests {
 
     #[test]
     fn native_binding_is_not_byte_or_case_equivalence() {
-        let root = std::env::temp_dir().join(format!("of-bind-{}", std::process::id()));
+        // TEMP may be an 8.3 alias on Windows. Create the positive case
+        // under its observed long drive name and test the alias separately.
+        let temp = std::env::temp_dir();
+        let physical = temp.canonicalize().unwrap();
+        let base = physical.to_str().unwrap();
+        #[cfg(windows)]
+        let base = base.strip_prefix(r"\\?\").unwrap();
+        let root = Path::new(base).join(format!("of-bind-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let file = root.join("Case.txt");
         let other = root.join("Copy.txt");
@@ -65,6 +72,10 @@ mod tests {
         #[cfg(windows)]
         {
             assert_ne!(file.as_os_str(), canonical.as_os_str());
+            if temp.as_os_str() != Path::new(base).as_os_str() && temp.as_os_str() != physical.as_os_str() {
+                let alias = temp.join(root.file_name().unwrap()).join("Case.txt");
+                assert!(bind(&alias).is_none());
+            }
             assert!(bind(Path::new(&file.to_str().unwrap().replace('\\', "/"))).is_none());
             let junction = root.join("escape");
             let outside = root.parent().unwrap();

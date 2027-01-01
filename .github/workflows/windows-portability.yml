@@ -43,6 +43,7 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: "true"
+          cache-on-failure: true
       - run: npm ci
       - run: npm run build
       - run: cargo build --locked --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
@@ -64,6 +65,7 @@ jobs:
       - name: Deterministic Studio contract
         run: npm run test:logic
       - name: Native WebView2 managed acceptance
+        if: "!cancelled() && hashFiles('src-tauri/target/debug/orbitfabric-studio.exe') != ''"
         run: ./tools/test/managed/windows.ps1 -Root $env:D
       - uses: actions/upload-artifact@v4
         if: always()

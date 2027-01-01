@@ -256,6 +256,10 @@ fn run_core_export_integration_input_set(
     fs::create_dir_all(&output_dir)
         .map_err(|error| format!("Unable to create Studio integration input directory: {error}"))?;
 
+    // Windows TEMP can contain an 8.3 alias. Establish the Studio-owned
+    // export directory before constructing the Core request and consent.
+    #[cfg(windows)]
+    let output_dir = output_dir.canonicalize().map_err(|e| e.to_string())?;
     let report_path = output_dir.join("integration_input_manifest.json");
     let mission_display = display_path(&mission);
     let output_display = display_path(&output_dir);
