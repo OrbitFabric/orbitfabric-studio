@@ -1,7 +1,7 @@
 name: Windows native portability
 on:
   push:
-    branches: [studio/ire-03r1-native-portability-capture-fidelity]
+    branches: [studio/ire-03r1-native-portability-capture-fidelity, studio/ire-03r2-cross-platform-path-identity]
 
 permissions:
   contents: read
@@ -15,6 +15,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 40
     env:
+      D: D:\ofr2
+      PYTHONUTF8: "1"
       VITE_STUDIO_VISUAL_IDENTITY: dark-dimmed
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
@@ -29,6 +31,14 @@ jobs:
           if ((git rev-parse HEAD) -ne $env:GITHUB_SHA -or (git status --porcelain)) { throw "Checkout mismatch" }
           rustup default stable-x86_64-pc-windows-msvc
           if ((rustc -vV) -notcontains "host: x86_64-pc-windows-msvc") { throw "Expected MSVC" }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Pin public installations and reproduce R1 observation
+        run: |
+          git log -1 --format="%H %T"
+          python -u tools/test/managed/install.py $env:D
+          ./tools/test/managed/baseline.ps1
       - run: npm ci
       - run: npm run build
       - run: cargo build --locked --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
@@ -44,9 +54,10 @@ jobs:
             "Node $(node -v) npm $(npm -v)"
             (rustc -vV)
             (cargo -V)
-          ) | Tee-Object -FilePath receipt.txt
+          ) | Tee-Object -FilePath "$env:D\ev\receipt.txt"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: windows-build-receipt
-          path: receipt.txt
+          path: D:/ofr2/ev
           if-no-files-found: error
