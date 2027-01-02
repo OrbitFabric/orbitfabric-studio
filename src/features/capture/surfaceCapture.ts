@@ -451,7 +451,9 @@ async function renderSurfaceWithHtmlToImage(
 ): Promise<string> {
   try {
     const { toPng } = await import("html-to-image");
+    const { captureFonts } = await import("./captureFonts");
     return await toPng(target, {
+      fontEmbedCSS: captureFonts,
       cacheBust: true,
       pixelRatio,
       width,

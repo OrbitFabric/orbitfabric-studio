@@ -75,7 +75,8 @@ export async function captureScenarioSurface(
     // Browser SVG foreignObject preserves CSS grid, nested transforms and the
     // original SVG edges/markers. No synthetic edge overlay or graph reframing.
     const {toPng} = await import('html-to-image');
-    const dataUrl = await toPng(target, {width, height, pixelRatio, cacheBust: false,
+    const {captureFonts} = await import('./captureFonts');
+    const dataUrl = await toPng(target, {width, height, pixelRatio, fontEmbedCSS: captureFonts, cacheBust: false,
       backgroundColor: getComputedStyle(live.closest('.studio-main-surface') ?? document.body).backgroundColor});
     const filename = ['orbitfabric-studio', request.missionId, request.view, new Date().toISOString()]
       .join('__').replace(/[^a-zA-Z0-9_.-]/g, '-') + '.png';

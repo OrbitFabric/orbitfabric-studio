@@ -33,6 +33,7 @@ def export(label,focus=None):
           const t=document.querySelector('[data-scenario-capture], [data-studio-export] .studio-capture-surface')||document.querySelector(q);
           window.r1render=window.r1boxes(t);
           window.r1render.svg=[n.getAttribute('width'),n.getAttribute('height')];
+          window.r1render.faces=(n.querySelector('.studio-capture-surface > style')?.textContent.split('base64,d09GMg').length ?? 1)-1;
         }
         return window.r1orig.call(this,n)
       }
@@ -60,6 +61,7 @@ def export(label,focus=None):
     box = render['target']
     w,h = math.ceil(max(box[3],box[5])), math.ceil(max(box[4],box[6]))
     assert [w,h] == list(map(int,render['svg'])) == list(map(int,m.group(1,2)))
+    assert render['faces']==3, (label,render['faces'])
     assert abs(render['panel'][3]-live['panel'][3])<=1, (label,live['panel'],render['panel'])
     scale = min(2, live['ratio'], 16384/w, 16384/h, (64000000/(w*h))**.5)
     assert pixels == (int(w*scale),int(h*scale)) and render['bottom'][0][-1] <= h+1
