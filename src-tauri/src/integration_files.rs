@@ -5,6 +5,7 @@ use std::path::PathBuf;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntegrationTextFileRead {
+    bound_path: Option<String>,
     path: String,
     text: String,
 }
@@ -74,7 +75,8 @@ pub fn read_integration_text_file(path: String) -> Result<IntegrationTextFileRea
         .map_err(|error| format!("Unable to read integration text file as UTF-8: {error}"))?;
 
     Ok(IntegrationTextFileRead {
-        path: resolved.to_string_lossy().to_string(),
+        bound_path: crate::path_identity::bound_locator(&path, &resolved),
+        path: resolved.to_str().ok_or("Non-UTF-8 text path")?.to_owned(),
         text,
     })
 }

@@ -1,3 +1,4 @@
+import { bindsLocator } from "../integrations/pathIdentity";
 import { parseIntegrationPackageManifest } from "../integrations/manifest";
 import { sha256Utf8 } from "../integrations/sha256";
 import type { CoreInvocationResult } from "../core/contracts";
@@ -111,6 +112,11 @@ export class AdapterLifecycleHydrator {
     request: PackageBindingRequest,
   ): Promise<PackageBindingObservation> {
     const read = await this.gateway.readTextFile(request.manifestPath);
+    // Keep the installed locator in the binding and the native canonical
+    // path in the descriptor. Only the native reader can attest an alias.
+    if (!bindsLocator(request.manifestPath, read)) {
+      throw new AdapterLifecycleConsistencyError("Installed manifest location changed.");
+    }
     const manifestSha256 = await sha256Utf8(read.text);
     if (manifestSha256 !== request.expectedManifestSha256) {
       throw new AdapterLifecycleConsistencyError(
@@ -123,7 +129,7 @@ export class AdapterLifecycleHydrator {
     );
     return {
       instanceId: request.instanceId,
-      manifestPath: read.path,
+      manifestPath: request.manifestPath,
       manifestSha256,
       descriptor,
     };

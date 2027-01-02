@@ -8,6 +8,7 @@ import type {
 import type { RetainedReferenceRead, RetainedReferenceRequest } from "../convergence/retainedReference";
 
 export type IntegrationTextRead = {
+  boundPath?: string | null;
   path: string;
   text: string;
 };

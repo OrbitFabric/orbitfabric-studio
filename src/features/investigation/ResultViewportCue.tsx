@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { AttentionContext } from "../attention/Attention";
-import { cameraVisibility, type AttentionResponse } from "../attention/attention";
+import { cameraVisibility, type AttentionResponse } from "../attention/attentionGate";
 
 // The persistent result remains reachable when the graph or its reader is clipped.
 export function ResultViewportCue({ identity, atom }: { identity: string; atom: string }) {

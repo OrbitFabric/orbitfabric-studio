@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AttentionGate, type AttentionEvent, type AttentionResponse } from "./attention";
+import { AttentionGate, type AttentionEvent, type AttentionResponse } from "./attentionGate";
 
 export function useAttention(context: object, enabled: boolean) {
   const gate = useRef(new AttentionGate());

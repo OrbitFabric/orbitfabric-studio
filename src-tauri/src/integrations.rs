@@ -23,6 +23,7 @@ pub struct IntegrationBundleFileCheck {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntegrationBundleRead {
+    bound_path: Option<String>,
     result_path: String,
     result_text: String,
     artifact_checks: Vec<IntegrationBundleFileCheck>,
@@ -64,7 +65,8 @@ pub fn read_integration_result_bundle(path: String) -> Result<IntegrationBundleR
     }
 
     Ok(IntegrationBundleRead {
-        result_path: display_path(&result_path),
+        bound_path: crate::path_identity::bound_locator(&path, &result_path),
+        result_path: result_path.to_str().ok_or("Non-UTF-8 Result path")?.to_owned(),
         result_text,
         artifact_checks: checks,
     })
@@ -197,7 +199,8 @@ pub fn profile_schema_digest(
 }
 
 fn portable_relative_path(value: &str) -> bool {
-    if value.trim().is_empty() {
+    if value.trim().is_empty() || value.contains([':', '\\'])
+        || value.split('/').any(|part| matches!(part, "" | "." | "..")) {
         return false;
     }
     let path = Path::new(value);

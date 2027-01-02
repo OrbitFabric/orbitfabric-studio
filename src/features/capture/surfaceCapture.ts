@@ -82,46 +82,23 @@ export interface SurfaceCaptureResult {
 export async function captureCurrentStudioSurface(
   request: CaptureRequest,
 ): Promise<SurfaceCaptureResult> {
-  const target = document.querySelector<HTMLElement>(
-    CAPTURE_SURFACE_SELECTOR,
-  );
+  const live = document.querySelector<HTMLElement>(CAPTURE_SURFACE_SELECTOR);
+  if (!live) throw new Error("No active Studio surface is available to capture.");
 
-  if (!target) {
-    throw new Error("No active Studio surface is available to capture.");
-  }
-
-  await waitForStableRendering(target);
-
-  const restoreCaptureLayout = prepareCaptureLayout(target);
+  const { host, target } = createExportSurface(live);
+  live.after(host);
   let restoreEdgeVisibility: (() => void) | null = null;
-
   try {
+    await waitForStableRendering(target);
+    prepareCaptureLayout(target);
     await nextAnimationFrame();
     await nextAnimationFrame();
 
     const rect = target.getBoundingClientRect();
-    let descendantRight = rect.right;
-    let descendantBottom = rect.bottom;
-
-    for (const element of target.querySelectorAll<Element>("*")) {
-      const childRect = element.getBoundingClientRect();
-      if (
-        !Number.isFinite(childRect.right) ||
-        !Number.isFinite(childRect.bottom) ||
-        (childRect.width === 0 && childRect.height === 0)
-      ) {
-        continue;
-      }
-      descendantRight = Math.max(descendantRight, childRect.right);
-      descendantBottom = Math.max(descendantBottom, childRect.bottom);
-    }
-
-    const contentWidth = Math.ceil(
-      Math.max(target.scrollWidth, rect.width, descendantRight - rect.left),
-    );
-    const contentHeight = Math.ceil(
-      Math.max(target.scrollHeight, rect.height, descendantBottom - rect.top, 1),
-    );
+    // The expanded scroll area includes visible overflow. A union of raw
+    // descendant rectangles also counts clipped, non-painted descendants.
+    const contentWidth = Math.ceil(Math.max(target.scrollWidth, rect.width));
+    const contentHeight = Math.ceil(Math.max(target.scrollHeight, rect.height, 1));
     const pixelRatio = captureScale(contentWidth, contentHeight);
     const background = captureBackgroundColor();
     const hasReactFlow = target.querySelector(".react-flow") !== null;
@@ -165,78 +142,91 @@ export async function captureCurrentStudioSurface(
     };
   } finally {
     restoreEdgeVisibility?.();
-    restoreCaptureLayout();
+    host.remove();
   }
 }
 
-function prepareCaptureLayout(target: HTMLElement): () => void {
-  const restorers: Array<() => void> = [];
+function createExportSurface(live: HTMLElement) {
+  const host = document.createElement("div");
+  host.dataset.studioExport = "true";
+  host.inert = true;
+  host.setAttribute("aria-hidden", "true");
+  Object.assign(host.style, {
+    position: "fixed", left: "-20000px", top: "0", pointerEvents: "none",
+    width: `${live.getBoundingClientRect().width}px`,
+  });
+  const target = live.cloneNode(true) as HTMLElement;
+  host.appendChild(target);
 
-  const studioSurface = target.closest<HTMLElement>(".studio-main-surface");
-  if (studioSurface) {
-    restorers.push(preserveScrollPosition(studioSurface));
-    studioSurface.scrollTo({ top: 0, left: 0 });
-  }
-
-  restorers.push(
-    applyTemporaryStyles(target, {
-      height: "auto",
-      "min-height": "0",
-      "max-height": "none",
-      overflow: "visible",
-      transform: "none",
-    }),
-  );
-
-  const nestedScrollers = Array.from(target.querySelectorAll<HTMLElement>("*"))
-    .filter((element) => !element.closest(".react-flow"))
-    .filter((element) => {
-      const style = window.getComputedStyle(element);
-      const scrollsVertically = style.overflowY === "auto" || style.overflowY === "scroll";
-      return scrollsVertically && element.scrollHeight > element.clientHeight + 1;
+  // cloneNode copies default option attributes, not the current selection.
+  const selects = live.querySelectorAll("select");
+  target.querySelectorAll("select").forEach((copy, i) => {
+    Array.from(copy.options).forEach((option, j) => {
+      option.selected = selects[i].options[j].selected;
     });
-
-  for (const scroller of nestedScrollers) {
-    restorers.push(preserveScrollPosition(scroller));
-    restorers.push(
-      applyTemporaryStyles(scroller, {
-        height: "auto",
-        "min-height": "0",
-        "max-height": "none",
-        overflow: "visible",
-        "scrollbar-gutter": "auto",
-        "align-self": "start",
-      }),
-    );
-    scroller.scrollTo({ top: 0, left: scroller.scrollLeft });
+  });
+  // WebKit can report full rectangles for the unpainted body of a closed
+  // disclosure. Keep its actual summary. Open disclosures remain intact.
+  for (const details of target.querySelectorAll("details:not([open])")) {
+    const summary = details.querySelector(":scope > summary");
+    if (summary) details.replaceChildren(summary);
   }
-
-  const xray = target.querySelector<HTMLElement>(".entity-xray");
-  if (xray) {
-    restorers.push(
-      applyTemporaryStyles(xray, {
-        height: "auto",
-        "min-height": "0",
-        "max-height": "none",
-        overflow: "visible",
-        "grid-template-rows": "auto auto auto",
-        "align-self": "start",
-      }),
-    );
-  }
-
-  restorers.push(replaceNativeSelectsForCapture(target));
-
-  return () => {
-    for (const restore of restorers.reverse()) {
-      restore();
-    }
-  };
+  return { host, target };
 }
 
-function replaceNativeSelectsForCapture(target: HTMLElement): () => void {
-  const restorers: Array<() => void> = [];
+function prepareCaptureLayout(target: HTMLElement) {
+  const expand = (element: HTMLElement) => {
+    Object.assign(element.style, {
+      height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible",
+      scrollbarGutter: "auto",
+      // The toolbar is a flex sibling. Aligning it to the start shrinks its
+      // width to the text even though only its height should be expanded.
+      alignSelf: element.matches(".investigation-panel") ? "stretch" : "start",
+    });
+  };
+  expand(target);
+  const structural = [
+    ".workspace-layout", ".workspace-primary", ".entity-xray", ".xray-scroll",
+    ".investigation-panel", ".investigation-content",
+  ].join(", ");
+  const elements = Array.from(target.querySelectorAll("*"));
+  const scrollers = elements.filter((element): element is HTMLElement => {
+    if (!(element instanceof HTMLElement)) return false;
+    if (element.matches(structural)) return true;
+    const overflow = getComputedStyle(element).overflowY;
+    return (overflow === "auto" || overflow === "scroll") && element.scrollHeight > element.clientHeight;
+  });
+  scrollers.forEach(expand);
+  const xray = target.querySelector<HTMLElement>(".entity-xray");
+  if (xray) xray.style.gridTemplateRows = "auto auto auto";
+  const panel = target.querySelector<HTMLElement>(".investigation-content:not([hidden])");
+  if (panel) {
+    Object.assign(panel.style, {
+      position: "static", width: "auto", margin: "10px 20px", boxShadow: "none",
+    });
+  }
+  replaceNativeSelectsForCapture(target);
+  preserveSingleLineLabels(target);
+}
 
+// html-to-image serializes computed widths and font sizes into a second
+// layout. Subpixel rounding can wrap the last word without increasing the
+// serialized height. Protect only simple labels measured on one line.
+function preserveSingleLineLabels(target: HTMLElement) {
+  const singleLine: HTMLElement[] = [];
+  const range = document.createRange();
+  for (const label of target.querySelectorAll<HTMLElement>("button, .family-label, .eng-output .eng-object")) {
+    if (label.querySelector(":scope > :not(svg)")) continue;
+    const text = Array.from(label.childNodes).filter(node =>
+      node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+    if (text.length !== 1) continue;
+    range.selectNodeContents(text[0]);
+    if (range.getClientRects().length === 1) singleLine.push(label);
+  }
+  for (const label of singleLine) label.style.whiteSpace = "nowrap";
+}
+
+function replaceNativeSelectsForCapture(target: HTMLElement) {
   // WebKit can reject the SVG data URL produced by html-to-image when a
   // foreignObject contains a populated native select. Keep the selected text
   // visible in the capture while removing the native control from that SVG.
@@ -246,7 +236,6 @@ function replaceNativeSelectsForCapture(target: HTMLElement): () => void {
       continue;
     }
 
-    const nextSibling = select.nextSibling;
     const rect = select.getBoundingClientRect();
     const computedStyle = window.getComputedStyle(select);
     const surrogate = document.createElement("div");
@@ -273,26 +262,7 @@ function replaceNativeSelectsForCapture(target: HTMLElement): () => void {
     surrogate.style.setProperty("-webkit-appearance", "none");
 
     parent.replaceChild(surrogate, select);
-    restorers.push(() => {
-      if (surrogate.parentNode) {
-        surrogate.parentNode.replaceChild(select, surrogate);
-        return;
-      }
-
-      if (!select.isConnected && parent.isConnected) {
-        parent.insertBefore(
-          select,
-          nextSibling?.parentNode === parent ? nextSibling : null,
-        );
-      }
-    });
   }
-
-  return () => {
-    for (const restore of restorers.reverse()) {
-      restore();
-    }
-  };
 }
 
 function copyComputedStyle(
@@ -481,7 +451,9 @@ async function renderSurfaceWithHtmlToImage(
 ): Promise<string> {
   try {
     const { toPng } = await import("html-to-image");
+    const { captureFonts } = await import("./captureFonts");
     return await toPng(target, {
+      fontEmbedCSS: captureFonts,
       cacheBust: true,
       pixelRatio,
       width,
@@ -691,37 +663,6 @@ function captureScale(width: number, height: number): number {
   }
 
   return Math.min(2, scale);
-}
-
-function preserveScrollPosition(element: HTMLElement): () => void {
-  const top = element.scrollTop;
-  const left = element.scrollLeft;
-
-  return () => {
-    element.scrollTo({ top, left });
-  };
-}
-
-function applyTemporaryStyles(
-  element: HTMLElement,
-  styles: Record<string, string>,
-): () => void {
-  const previous = Object.entries(styles).map(([property, value]) => {
-    const previousValue = element.style.getPropertyValue(property);
-    const previousPriority = element.style.getPropertyPriority(property);
-    element.style.setProperty(property, value);
-    return [property, previousValue, previousPriority] as const;
-  });
-
-  return () => {
-    for (const [property, previousValue, previousPriority] of previous) {
-      if (previousValue) {
-        element.style.setProperty(property, previousValue, previousPriority);
-      } else {
-        element.style.removeProperty(property);
-      }
-    }
-  };
 }
 
 async function copyDataUrlToClipboard(dataUrl: string): Promise<boolean> {

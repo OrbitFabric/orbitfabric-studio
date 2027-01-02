@@ -116,7 +116,8 @@ export function beginEvidenceRequest(
   request: EvidenceSlotRequest,
 ): EvidenceSlotState {
   const retainAccepted =
-    request.mode === "refresh" && slot.accepted?.targetPath === request.targetPath;
+    request.mode === "refresh" && (slot.accepted?.targetPath === request.targetPath ||
+      (request.expectedManifestSha256 !== undefined && slot.accepted?.manifestSha256 === request.expectedManifestSha256));
 
   return {
     accepted: retainAccepted ? slot.accepted : null,

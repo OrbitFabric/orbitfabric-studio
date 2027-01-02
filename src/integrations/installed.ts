@@ -1,3 +1,4 @@
+import { bindsLocator } from "./pathIdentity";
 import type { CoreInvocationResult } from "../core/contracts";
 import {
   parseInstalledAdapterRecords, parseAdapterVerificationReport,
@@ -35,7 +36,7 @@ export async function verifySelected(gateway: AdapterLifecycleGateway, core: str
     throw new Error("Installed instance did not pass Core verification.");
   }
   const manifest = await gateway.readTextFile(record.manifestPath);
-  if (manifest.path !== descriptor.manifestPath || manifest.path !== record.manifestPath ||
+  if (manifest.path !== descriptor.manifestPath || !bindsLocator(record.manifestPath, manifest) ||
       await sha256Utf8(manifest.text) !== record.manifestSha256 ||
       descriptor.adapterVersion !== record.releaseVersion) {
     throw new Error("Installed manifest identity mismatch.");
@@ -47,7 +48,10 @@ function absolute(path: string) {
 }
 
 export function child(root: string, name: string) {
-  return root.replace(/[\\/]$/, "") + (root.includes("\\") ? "\\" : "/") + name;
+  const windows = /^(?:[A-Za-z]:\\|\\\\)/.test(root);
+  const separator = windows ? "\\" : "/";
+  const suffix = windows ? name.replaceAll("/", "\\") : name;
+  return (root.endsWith(separator) ? root : root + separator) + suffix;
 }
 
 // Receipt and disk are independent observations. Compare JSON structurally, retain
@@ -75,7 +79,7 @@ export function reconcileReceipt(core: string, record: InstalledAdapterRecord,
   if (call.executable !== core || call.operation !== "adapter-execute" || !call.processCompleted || call.timedOut ||
       JSON.stringify(call.args) !== JSON.stringify(coreArgs) || receipt.instance_id !== record.instanceId || receipt.operation !== request.operation ||
       JSON.stringify(receipt.argv) !== JSON.stringify(argv) || receipt.result_path !== resultPath ||
-      bundle.resultPath !== resultPath || !Number.isInteger(receipt.returncode) ||
+      !bindsLocator(resultPath, bundle) || !Number.isInteger(receipt.returncode) ||
       typeof receipt.stdout !== "string" || typeof receipt.stderr !== "string" ||
       call.exitCode !== (receipt.returncode === 0 && receipt.result?.result === "succeeded" ? 0 : 1) ||
       JSON.stringify(ordered(receipt.result)) !== JSON.stringify(ordered(JSON.parse(bundle.resultText)))) {

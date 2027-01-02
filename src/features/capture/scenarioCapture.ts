@@ -49,7 +49,8 @@ export function createScenarioCaptureClone(live: HTMLElement) {
   for (const element of [target, ...target.querySelectorAll<HTMLElement>(
     '.workspace-layout, .workspace-primary, .entity-xray, .xray-scroll, .investigation-panel, .investigation-content',
   )]) {
-    Object.assign(element.style, {height: 'auto', minHeight: '0', maxHeight: 'none', overflow: 'visible', alignSelf: 'start'});
+    Object.assign(element.style, {height: 'auto', minHeight: '0', maxHeight: 'none', overflow: 'visible',
+      alignSelf: element.matches('.investigation-panel') ? 'stretch' : 'start'});
   }
   target.style.width = `${live.getBoundingClientRect().width}px`;
   target.dataset.scenarioCapture = 'true';
@@ -74,7 +75,8 @@ export async function captureScenarioSurface(
     // Browser SVG foreignObject preserves CSS grid, nested transforms and the
     // original SVG edges/markers. No synthetic edge overlay or graph reframing.
     const {toPng} = await import('html-to-image');
-    const dataUrl = await toPng(target, {width, height, pixelRatio, cacheBust: false,
+    const {captureFonts} = await import('./captureFonts');
+    const dataUrl = await toPng(target, {width, height, pixelRatio, fontEmbedCSS: captureFonts, cacheBust: false,
       backgroundColor: getComputedStyle(live.closest('.studio-main-surface') ?? document.body).backgroundColor});
     const filename = ['orbitfabric-studio', request.missionId, request.view, new Date().toISOString()]
       .join('__').replace(/[^a-zA-Z0-9_.-]/g, '-') + '.png';
