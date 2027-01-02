@@ -1,10 +1,8 @@
 import re,struct,math
 def export(label,focus=None):
-    if os.name == 'nt': return
-    if out.name.startswith('ordinary') and label not in ('mission','cosmos-result','empty-evidence','retained'):return
     folder=out/'pairs'
     folder.mkdir(exist_ok=True)
-    time.sleep(2.5 if label=='mission' else .65)
+    wait(lambda:js("return document.fonts.status==='loaded' && !!document.querySelector('.workspace-primary') && !document.querySelector('[data-studio-export], [data-scenario-capture-host]')"))
     js("""
     const q='.studio-main-surface .studio-capture-surface', root=document.querySelector(q);
     if(arguments[0]) root.querySelector(arguments[0])?.focus({preventScroll:true});
@@ -20,7 +18,7 @@ def export(label,focus=None):
     window.r1state=()=>{let el=[root.parentElement,root,...root.querySelectorAll('*')];return {
       focus:document.activeElement===window.r1focus,focused:[document.activeElement.tagName,document.activeElement.id,String(document.activeElement.classList)],
       scroll:el.map((e,i)=>[i,e.scrollTop,e.scrollLeft]).filter(a=>a[1]||a[2]),
-      controls:el.filter(e=>e.matches('input,button,select,details,[aria-pressed],[aria-selected]')).map(e=>[e.id,e.value,e.checked,e.disabled,e.open,e.getAttribute('aria-selected'),e.getAttribute('aria-pressed')]),
+      controls:el.filter(e=>e.matches('input,button,select,details,[aria-pressed],[aria-selected]')).map(e=>[e.id,e.value,e.selectionStart,e.selectionEnd,e.checked,e.disabled,e.open,e.getAttribute('aria-selected'),e.getAttribute('aria-pressed')]),
       text:root.innerText,inspector:root.querySelector('.eng-inspector')?.innerText,
       exact:root.querySelector('.exact-result,.projection-attempt')?.textContent,
       preparation:root.querySelector('.projection-review')?.textContent
@@ -30,7 +28,7 @@ def export(label,focus=None):
       window.r1orig=XMLSerializer.prototype.serializeToString;
       XMLSerializer.prototype.serializeToString=function(n) {
         if(n.querySelector?.('.studio-capture-surface')) {
-          const t=document.querySelector('[data-studio-export] .studio-capture-surface')||document.querySelector(q);
+          const t=document.querySelector('[data-scenario-capture], [data-studio-export] .studio-capture-surface')||document.querySelector(q);
           window.r1render=window.r1boxes(t);
           window.r1render.svg=[n.getAttribute('width'),n.getAttribute('height')];
         }
@@ -48,12 +46,17 @@ def export(label,focus=None):
     assert m,title
     png=folder/(label+'-capture.png')
     shutil.copyfile(m[3],png)
-    time.sleep(.32)
+    wait(lambda:js("return !document.querySelector('[data-studio-export], [data-scenario-capture-host]')"))
     after=js('return r1state()')
-    assert js("return !document.querySelector('[data-studio-export]')")
+    assert js("return !document.querySelector('[data-studio-export], [data-scenario-capture-host]')")
     pixels=struct.unpack('>II',png.read_bytes()[16:24])
     render=js('return window.r1render')
     diff=[k for k in before if before[k]!=after.get(k)]
     print('EXPORT',label,pixels,'target',live['target'][3:7],'expanded',render and render['target'][3:7],'bottom',render and render['bottom'][0][::7],'changed',diff,flush=True)
     save('pairs/'+label,dict(live=live,expanded=render,pixels=pixels,css=list(map(int,m.group(1,2))),before=before,after=after,changed=diff,binary=sha(binary),png=sha(png)))
-    assert not diff and render and pixels[1] == math.ceil(render['target'][4]), (label, diff, pixels, render['target'])
+    assert not diff and render and after['focus'], (label, diff, pixels)
+    box = render['target']
+    w,h = math.ceil(max(box[3],box[5])), math.ceil(max(box[4],box[6]))
+    assert [w,h] == list(map(int,render['svg'])) == list(map(int,m.group(1,2)))
+    scale = min(2, live['ratio'], 16384/w, 16384/h, (64000000/(w*h))**.5)
+    assert pixels == (int(w*scale),int(h*scale)) and render['bottom'][0][-1] <= h+1

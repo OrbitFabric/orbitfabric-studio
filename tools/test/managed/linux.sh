@@ -9,9 +9,8 @@ scripts="$PWD/tools/test/managed/desktop"
 binary="$PWD/src-tauri/target/debug/orbitfabric-studio"
 fp=$(jq -er '.[]|select(.release_version=="0.1.4")|.manifest_path' "$D/ev/inventory.json")
 c3=$(jq -er '[.[]|select(.release_version=="0.2.2")][0].manifest_path' "$D/ev/inventory.json")
-cp -R "$D/reference" "$D/disposable"
 drive() (
-  export XDG_RUNTIME_DIR="$D/runtime-$2" XDG_DATA_HOME="$D/data-$2" XDG_CONFIG_HOME="$D/config-$2" XDG_CACHE_HOME="$D/cache-$2"
+  export XDG_RUNTIME_DIR="$D/runtime-$2-$3" XDG_DATA_HOME="$D/data-$2-$3" XDG_CONFIG_HOME="$D/config-$2-$3" XDG_CACHE_HOME="$D/cache-$2-$3"
   mkdir -m700 "$XDG_RUNTIME_DIR"
   WebKitWebDriver --host=127.0.0.1 --port="$1" &
   pid=$!
@@ -19,7 +18,16 @@ drive() (
   sleep 1
   python -u "$scripts/$2.py" "$binary" "${RF_DISPOSABLE_REFERENCE:-$D/reference}" "$fp" "$c3" "$D/ev/$3"
 )
+if [[ ${2:-} == ordinary ]]; then
+  drive 4461 managed ordinary-managed
+  drive 4464 replay ordinary-replay
+  exit
+fi
+cp -R "$D/reference" "$D/disposable"
 RF_DISPOSABLE_REFERENCE="$D/disposable" drive 4461 managed managed
+node node_modules/typescript/bin/tsc -p tsconfig.logic-tests.json
+echo '{"type":"commonjs"}' > .test-dist/package.json
+node tools/test/managed/mutations.mjs "$D/ev/managed"
 drive 4464 replay replay
 drive 4459 profiles rf03a
 drive 4460 stale rf03a

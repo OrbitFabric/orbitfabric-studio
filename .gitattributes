@@ -24,3 +24,6 @@
 *.jpg binary
 *.png binary
 *.webp binary
+
+# Preserve the retained artifact bytes across native checkouts.
+tests/fixtures/sp3-r1/**/*.py text eol=lf

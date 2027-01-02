@@ -45,6 +45,14 @@ jobs:
       - name: Managed projections, Capture, replay and adverse cases
         run: |
           LANG=C.UTF-8 LC_ALL=C.UTF-8 dbus-run-session -- xvfb-run -a -s '-screen 0 1672x1000x24' bash tools/test/managed/linux.sh "$D"
+      - name: Ordinary identity with production assets and managed COSMOS
+        run: |
+          unset VITE_STUDIO_VISUAL_IDENTITY
+          touch src-tauri/build.rs
+          npm run build
+          cargo build --locked --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
+          (git log -1 --format="%H %T"; sha256sum src-tauri/target/debug/orbitfabric-studio) | tee "$D/ev/ordinary.txt"
+          LANG=C.UTF-8 LC_ALL=C.UTF-8 dbus-run-session -- xvfb-run -a -s '-screen 0 1672x1000x24' bash tools/test/managed/linux.sh "$D" ordinary
       - uses: actions/upload-artifact@v4
         if: always()
         with:

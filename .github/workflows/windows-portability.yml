@@ -23,6 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 32
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -60,6 +61,8 @@ jobs:
             (rustc -vV)
             (cargo -V)
           ) | Tee-Object -FilePath "$env:D\ev\receipt.txt"
+      - name: Compare frozen and candidate consumers on native Windows observations
+        run: ./tools/test/managed/observe.ps1 -Root $env:D
       - name: Native filesystem and integration tests
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Deterministic Studio contract

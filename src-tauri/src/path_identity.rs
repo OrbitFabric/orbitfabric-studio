@@ -88,3 +88,48 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 }
+
+#[cfg(all(test, windows))]
+#[test]
+#[ignore = "requires isolated public Core and three verified installations"]
+fn native_installed_observations() {
+    use crate::{adapter_lifecycle, integration_files, integrations};
+    use serde_json::{json, Value};
+    use std::{env, fs, path::PathBuf};
+
+    let root = PathBuf::from(env::var_os("R2_BENCH").unwrap());
+    assert_eq!(PathBuf::from(env::var_os("ORBITFABRIC_STATE_DIR").unwrap()), root.join("state"));
+    let core = crate::resolve_core_executable("orbitfabric".into()).unwrap().resolved_executable;
+    let list = adapter_lifecycle::run_core_adapter_list(core.clone()).unwrap();
+    let rows: Vec<Value> = serde_json::from_str(&list.stdout).unwrap();
+    assert_eq!(rows.len(), 3);
+    let mut reads = vec![];
+    for row in rows {
+        let id = row["instance_id"].as_str().unwrap();
+        let verify = adapter_lifecycle::run_core_adapter_verify(core.clone(), id.into()).unwrap();
+        let raw = row["manifest_path"].as_str().unwrap();
+        let manifest = integration_files::read_integration_text_file(raw.into()).unwrap();
+        let observed = json!(manifest);
+        assert_ne!(observed["path"], raw);
+        assert_eq!(observed["boundPath"], raw);
+        let context = crate::managed_projection::projection_context(
+            core.clone(), Some(row["execution_argv_prefix"][0].as_str().unwrap().into()), raw.into()
+        ).unwrap();
+        reads.push(json!({"verify": verify, "manifest": manifest, "context": context}));
+    }
+    let historical = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+        .join("tests").join("fixtures").join("sp3-r1").join("cosmos").join("integration_result.json");
+    let moved = root.join("relocated").join("integration_result.json");
+    let read = |file: &Path| {
+        let path = file.to_str().unwrap().to_string();
+        let bundle = integrations::read_integration_result_bundle(path.clone()).unwrap();
+        let reference = integration_files::read_retained_reference(
+            path, "21eafa806e7553eb9dccac89f9443c17079222731a2f36bc035aa1fc3db033ba".into(),
+            "verification_projection/scenario_projection_accounting.json".into(),
+            "f0e9459af501e2c6b161cd9c6349197ae20280d1e553d82867ef8b2ef3e11d39".into()
+        ).unwrap();
+        json!({"bundle":bundle,"reference":reference})
+    };
+    let report = json!({"list":list,"reads":reads,"historical":read(&historical),"moved":read(&moved)});
+    fs::write(root.join("ev/native.json"), serde_json::to_vec_pretty(&report).unwrap()).unwrap();
+}

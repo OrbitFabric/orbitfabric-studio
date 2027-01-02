@@ -83,12 +83,17 @@ def preparation():
 
 exec(Path(__file__).with_name('exports.py').read_text())
 def screen(name,selector):
-    if windows: return  # Linux owns the responsive keyboard matrix
+    if windows:
+        for w,h in [(640,560),(1280,820)]:
+            req('POST',p+'/window/rect',{'x':0,'y':0,'width':w,'height':h})
+            wait(lambda:js("return innerWidth===arguments[0]",w))
+            if w==640: export(name+'-compact')
+        return
     for w,h in [(640,560),(1024,768),(1440,900),(1280,820)]:
         req('POST',p+'/window/rect',{'x':0,'y':0,'width':w,'height':h})
         time.sleep(.4)
         js("document.querySelector(arguments[0]).scrollIntoView({block:'start'})",selector)
-        if w==640 and name in ('cosmos-result','investigation'): export(name+'-compact')
+        if w==640: export(name+'-compact')
         time.sleep(.3)
         info=js('''const root=document.querySelector(arguments[0]);
           return {width:innerWidth,height:innerHeight,text:root.innerText,
@@ -153,19 +158,26 @@ def exact_walk(case, dest, record, a, result):
             assert 'INFO' in details.upper() and 'Scenario accounting · unavailable' in details
         else: assert 'Scenario accounting · available' in details
         return details
+    def keyboard_or_click(label):
+        if windows:
+            textclick(label)
+            return
+        assert js("""let b=[...document.querySelectorAll('button:enabled')].find(e=>e.textContent.includes(arguments[0]));
+            b.focus();return document.activeElement===b""",label)
+        subprocess.run(['xdotool','search','--onlyvisible','--name','^OrbitFabric Studio$','windowfocus','key','Return'],check=True)
     def back():
-        textclick('Return to Integration Result')
+        keyboard_or_click('Return to Integration Result')
         wait(lambda:js("return !document.querySelector('.evidence-workspace')"))
         assert js("return document.querySelector(arguments[0]).value",selector)==record['instance_id']
         assert disabled(run)
         wait(lambda:js("return document.activeElement.id==='open-exact-result'"))
         assert json.loads(js("return document.querySelector('.projection-attempt details pre').textContent"))==a
-    textclick('Open in Evidence')
+    keyboard_or_click('Open in Evidence')
     details=inspect()
     capture(case+'-fresh','.eng-evidence')
     if case=='cosmos':
         export('handoff')
-        if out.name=='managed':
+        if out.name in ('managed','windows'):
             req("POST",p+"/window/rect",dict(x=0,y=0,width=1664,height=992))
             export("handoff-large")
             req("POST",p+"/window/rect",dict(x=0,y=0,width=1280,height=820))
@@ -180,6 +192,23 @@ def exact_walk(case, dest, record, a, result):
         proof['layout'].append(sizes)
         capture(case+'-'+str(w),'.exact-result>code')
     back()
+    if case=='fprime':
+        artifact=dest/result['artifacts'][0]['path']
+        original=artifact.read_bytes()
+        try:
+            artifact.write_bytes(original+b' ')
+            textclick('Open in Evidence')
+            settled()
+            wait(lambda:js("return !!document.querySelector('.replay-controls [role=alert]')"))
+            notice=js("return document.querySelector('.replay-controls').innerText")
+            assert 'does not match its declared SHA-256' in notice and 'Historical' in js("return document.querySelector('.exact-result').innerText"),notice
+            proof['artifactMutation']=dict(path=str(artifact),changed=sha(artifact),notice=notice)
+            capture('changed-artifact','.replay-controls')
+        finally: artifact.write_bytes(original)
+        assert sha(artifact)==result['artifacts'][0]['sha256']
+        textclick('Retry exact Result')
+        inspect()
+        back()
     if case=='cosmos':
         for name,bytes_ in [('substitute',data+b' '),('missing',None),('malformed',b'{')]:
             try:
@@ -214,8 +243,27 @@ try:
     wait(lambda: js("return !!document.querySelector('.launcher-panel')"))
     js("localStorage.clear();localStorage.setItem('orbitfabric-studio.recent-missions',JSON.stringify([arguments[0]]))",str(ref))
     req("POST",p+"/refresh",{})
+    # Observe the real hydration before opening the Mission. Never subtract
+    # a pending-to-ready difference from a capture state comparison.
+    js("""
+      window.hydration=[];
+      window.monitor=new MutationObserver(()=>{
+        const strip=document.querySelector('.studio-main-surface .hydration-strip');
+        if(!strip)return;
+        const state=[...strip.querySelectorAll('.hydration-status')].map(e=>[e.querySelector('strong').innerText,e.className,e.innerText]);
+        if(JSON.stringify(state)!==JSON.stringify(hydration.at(-1)))hydration.push(state);
+      });
+      monitor.observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
+    """)
     click('.recent-mission')
-    wait(lambda:js("return !document.body.innerText.includes('pending')"))
+    wait(lambda:js("""const s=document.querySelector('.studio-main-surface .hydration-strip');
+      return s?.innerText.includes('Core snapshot loaded') && s.querySelectorAll('.hydration-ready').length===4"""))
+    trace=js("monitor.disconnect();return hydration")
+    save('hydration',trace)
+    phases=[row[1].split()[-1] for state in trace for row in state if row[0]=='Relations']
+    assert phases[-1]=='hydration-ready' and set(phases)<={'hydration-pending','hydration-ready'}
+    assert phases==sorted(phases),phases
+    print('Relations before Capture',phases)
     export('mission')
     textclick('Integrations')
     wait(lambda:js("return document.querySelectorAll(arguments[0]+' option').length===arguments[1]",selector,len(inventory)+1))
@@ -228,7 +276,7 @@ try:
         ('cosmos','cosmos','Accepted Result'),('fprime','fprime','Accepted Result'),
         ('fprime','collision','Preparation rejected'),('fprime','producer','Producer failed'),
         ('cosmos','scenario','Preparation rejected'),('fprime','input','Preparation rejected')]:
-        if windows and case not in lanes: continue
+        if out.name=='ordinary-managed' and case!='cosmos': continue
         print('BEGIN',case,flush=True)
         record=lanes[lane]
         manifest=Path(record['manifest_path'])
@@ -336,7 +384,7 @@ try:
                     assert js("return document.querySelectorAll(arguments[0]+' .replay-stage').length",sel)==n
                     capture('producer-details-'+str(n),sel+' summary')
                     if n==12: export('expanded',sel+' summary')
-                if out.name=='managed':
+                if out.name in ('managed','windows'):
                     js("document.querySelector('.projection-attempt details').open=true")
                     export('full-attempt','.projection-attempt details summary')
                     js("document.querySelector('.projection-attempt details').open=false")
@@ -369,6 +417,15 @@ try:
             exact_walk(case,dest,record,a,result)
         if expected!='Accepted Result':
             assert not js("return !!document.querySelector('.result-summary')")
+        if case=='producer':
+            prior=json.loads((out/'fprime.json').read_text())
+            textclick('Inspect previous accepted Result')
+            wait(lambda:js("return document.querySelector('.eng-result')?.textContent.includes('Retained replay')"))
+            history=js("return document.querySelector('.eng-result').textContent")
+            assert prior['resultSha256'] in history and disabled(run)
+            assert json.loads(js("return document.querySelector('.projection-attempt details pre').textContent"))==a
+            save('previous',dict(previous=prior['resultSha256'],failure=a['preparation']['attempt'],observed=history))
+            capture('previous','.projection-attempt')
         print('PASS',case,flush=True)
 except Exception:
     print(js("return document.body.innerText")[:5500])

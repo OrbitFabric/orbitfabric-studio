@@ -164,3 +164,36 @@ test("R2 portable children preserve native separators and reject traversal", asy
     await assert.rejects(checkSources(p, read),/surface/);
   }
 });
+
+test("R2 native locator equivalence never relaxes Core arguments or producer receipts", async () => {
+  const {readFileSync} = await import("node:fs");
+  const resultText = readFileSync(new URL("../fixtures/sp3-r1/cosmos/integration_result.json",import.meta.url),"utf8");
+  const result = JSON.parse(resultText);
+  const pkg = {integrationId:result.integration.id,adapterId:result.adapter.id,adapterVersion:result.adapter.version,
+    resultCompatibility:{resultVersions:[result.result_version],defaultResultVersion:result.result_version}};
+  const core = "C:\\core.exe";
+  const record = {...installed,executionArgvPrefix:["C:\\state\\second\\adapter.exe"]};
+  const request = {operation:result.operation.id,outputDir:"C:\\new",inputSetManifestPath:"C:\\input",
+    profilePath:"C:\\profile",operationInputs:[{role:"scenario",path:"C:\\scenario"}]};
+  const common = ["--operation",request.operation,"--input-set-manifest",request.inputSetManifestPath,
+    "--profile",request.profilePath,"--operation-input"];
+  const output = ["--output-dir",request.outputDir];
+  const path = child(request.outputDir,"integration_result.json");
+  const receipt = {instance_id:record.instanceId,operation:request.operation,returncode:0,
+    stdout:"",stderr:"",result,result_path:path,
+    argv:[...record.executionArgvPrefix,"run",...common,"scenario","C:\\scenario",...output]};
+  const call = {executable:core,operation:"adapter-execute",processCompleted:true,timedOut:false,exitCode:0,
+    args:["adapter","execute",record.instanceId,...common,"scenario=C:\\scenario",...output,"--json"]};
+  const disk = {resultText,resultPath:"\\\\?\\"+path,boundPath:path,artifactChecks:result.artifacts.map(a=>({
+    artifactId:a.id,path:a.path,exists:true,contained:true,sha256Matches:true}))};
+  function reconcile(c={},r={},d={}) {
+    return reconcileReceipt(core,record,pkg,request,{...call,...c,stdout:JSON.stringify({...receipt,...r})},{...disk,...d});
+  }
+  assert(reconcile().valid);
+  for(const args of [[{executable:"\\\\?\\"+core}],[{args:call.args.slice(1)}],[{},{instance_id:"first"}],
+    [{},{argv:receipt.argv.map(arg=>arg===request.profilePath?"\\\\?\\"+arg:arg)}],
+    [{},{result_path:disk.resultPath}],[{},{},{resultPath:path+".copy"}],
+    [{},{},{resultText:JSON.stringify({...result,result:"failed"})}]]) {
+    assert.throws(()=>reconcile(...args),/receipt/);
+  }
+});

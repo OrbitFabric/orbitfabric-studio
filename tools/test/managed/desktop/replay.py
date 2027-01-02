@@ -24,6 +24,11 @@ def req(method, path, body=None):
         raise RuntimeError(e.read().decode()) from e
 
 
+windows = os.name == 'nt'
+if windows:
+    from webview import WebView
+    driver = WebView(binary, out.parent.parent, 'replay')
+    req = driver.request
 s = req(
     "POST",
     "/session",
@@ -43,7 +48,7 @@ def js(script, *args):
 
 
 def wait(fn):
-    for i in range(75):
+    for i in range(180):
         if fn():
             return
         time.sleep(0.25)
@@ -78,6 +83,12 @@ def preparation():
 
 exec(Path(__file__).with_name('exports.py').read_text())
 def screen(name,selector):
+    if windows:
+        for w,h in [(640,560),(1280,820)]:
+            req('POST',p+'/window/rect',{'x':0,'y':0,'width':w,'height':h})
+            wait(lambda:js("return innerWidth===arguments[0]",w))
+            if w==640: export(name+'-compact')
+        return
     for w,h in [(640,560),(1024,768),(1440,900),(1280,820)]:
         req('POST',p+'/window/rect',{'x':0,'y':0,'width':w,'height':h})
         time.sleep(.4)
@@ -122,6 +133,9 @@ def screen(name,selector):
 
 def picker(label,file):
     textclick(label)
+    if windows:
+        driver.select_file(file)
+        return
     time.sleep(.8)
     def x(*a):
         return subprocess.check_output(['xdotool',*a],text=True).strip()
@@ -152,6 +166,7 @@ try:
     req("POST",p+"/refresh",{})
     click('.recent-mission')
     textclick('Evidence')
+    wait(lambda:js("return !!document.querySelector('.evidence-workspace')"))
     export('empty-evidence')
     root=out/'sp3-r1'
     shutil.copytree(Path.cwd()/'tests/fixtures/sp3-r1',root,dirs_exist_ok=True)
@@ -167,6 +182,7 @@ try:
     js("document.querySelector('.scenario-sources > summary').click()")
     textclick(scenario)
     wait(lambda:js("return !!document.querySelector('.scenario-hero')"))
+    export('scenario')
     textclick('Evidence')
     root=out/'sp3-r1'
     shutil.copytree(Path.cwd()/'tests/fixtures/sp3-r1',root,dirs_exist_ok=True)
@@ -280,8 +296,9 @@ try:
     capture('different','.exact-result>code')
     print('PASS relocation, explicit replacement, exact correlation and direct atom continuity')
     for lane in ['cosmos','fprime','producer']:
-        receipt=json.loads((out.parent/'managed'/(lane+'.json')).read_text())
-        selected=out.parent/'managed/outputs'/receipt['preparation']['attempt']/'integration_result.json'
+        folder=out.parent/('windows' if windows else 'managed')
+        receipt=json.loads((folder/(lane+'.json')).read_text())
+        selected=folder/'outputs'/receipt['preparation']['attempt']/'integration_result.json'
         picker('Load Integration Result',selected)
         steady()
         assert sha(selected) in body('.exact-result')

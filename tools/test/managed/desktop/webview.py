@@ -8,9 +8,9 @@ import websocket
 
 
 class WebView:
-    def __init__(self, binary, root):
+    def __init__(self, binary, root, profile='webview'):
         self.binary = binary
-        self.env = dict(os.environ, WEBVIEW2_USER_DATA_FOLDER=str(root / 'webview'),
+        self.env = dict(os.environ, WEBVIEW2_USER_DATA_FOLDER=str(root / profile),
                         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9231 --remote-debugging-address=127.0.0.1')
         self.serial = 0
 
@@ -60,3 +60,42 @@ class WebView:
                       deviceScaleFactor=1, mobile=False)
         else:
             raise ValueError(path)
+
+    def select_file(self, file):
+        """Drive only the Studio process's native open dialog on the CI desktop."""
+        import win32gui as gui
+        import win32process
+        assert file.is_file() and file.is_absolute()
+        titles = {'Load exact Integration Result', 'Locate identical Result',
+                  'Load retained Evidence Set', 'Locate identical manifest'}
+        def dialog(hwnd, found):
+            if (gui.IsWindowVisible(hwnd) and gui.GetClassName(hwnd) == '#32770'
+                and win32process.GetWindowThreadProcessId(hwnd)[1] == self.app.pid):
+                found.append((hwnd, gui.GetWindowText(hwnd)))
+            return True
+
+        def edit(hwnd, found):
+            if gui.IsWindowVisible(hwnd) and gui.GetClassName(hwnd) == 'Edit':
+                found.append(hwnd)
+            return True
+
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            dialogs = []
+            gui.EnumWindows(dialog, dialogs)
+            handles = [h for h, title in dialogs if title in titles]
+            if handles:
+                hwnd, = handles
+                fields = []
+                gui.EnumChildWindows(hwnd, edit, fields)
+                if fields:
+                    field, = fields
+                    assert gui.SendMessage(field, 0x000c, 0, str(file))  # WM_SETTEXT
+                    gui.PostMessage(hwnd, 0x0111, 1, 0)  # WM_COMMAND / IDOK
+                    while gui.IsWindowVisible(hwnd) and time.monotonic() < deadline:
+                        time.sleep(.1)
+                    assert not gui.IsWindowVisible(hwnd), (dialogs, file)
+                    print('Native picker closed', dialogs, file)
+                    return
+            time.sleep(.1)
+        raise RuntimeError(('Native picker unavailable', dialogs, file))
