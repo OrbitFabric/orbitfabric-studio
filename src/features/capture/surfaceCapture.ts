@@ -178,7 +178,10 @@ function prepareCaptureLayout(target: HTMLElement) {
   const expand = (element: HTMLElement) => {
     Object.assign(element.style, {
       height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible",
-      scrollbarGutter: "auto", alignSelf: "start",
+      scrollbarGutter: "auto",
+      // The toolbar is a flex sibling. Aligning it to the start shrinks its
+      // width to the text even though only its height should be expanded.
+      alignSelf: element.matches(".investigation-panel") ? "stretch" : "start",
     });
   };
   expand(target);
@@ -212,7 +215,7 @@ function prepareCaptureLayout(target: HTMLElement) {
 function preserveSingleLineLabels(target: HTMLElement) {
   const singleLine: HTMLElement[] = [];
   const range = document.createRange();
-  for (const label of target.querySelectorAll<HTMLElement>("button, .family-label")) {
+  for (const label of target.querySelectorAll<HTMLElement>("button, .family-label, .eng-output .eng-object")) {
     if (label.querySelector(":scope > :not(svg)")) continue;
     const text = Array.from(label.childNodes).filter(node =>
       node.nodeType === Node.TEXT_NODE && node.textContent?.trim());

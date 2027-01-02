@@ -13,7 +13,9 @@ def export(label,focus=None):
       let boxes=el.map(box).filter(x=>x[3]||x[4]).sort((a,b)=>b[7]-a[7]);
       let lines=el.filter(e=>e.matches('button, .family-label')&&e.offsetWidth&&/Return to Integration Result|Retry exact Result|Independent Result identities/.test(e.innerText)).map(e=>[e.innerText,getComputedStyle(e).whiteSpace,box(e)]);
       let pre=[...r.querySelectorAll('pre')].filter(e=>e.offsetHeight).map(e=>[box(e),e.textContent.length,!!e.closest('details:not([open])')])
-      return {viewport:[innerWidth,innerHeight],ratio:devicePixelRatio,target:box(r),primary:box(r.querySelector('.workspace-primary')),bottom:boxes.slice(0,6),lines,pre};
+      const panel=r.querySelector('.investigation-panel');
+      const output=r.querySelector('.eng-output .eng-object');
+      return {panel:box(panel),output:output?[box(output),getComputedStyle(output).whiteSpace]:null,viewport:[innerWidth,innerHeight],ratio:devicePixelRatio,target:box(r),primary:box(r.querySelector('.workspace-primary')),bottom:boxes.slice(0,6),lines,pre};
     };
     window.r1state=()=>{let el=[root.parentElement,root,...root.querySelectorAll('*')];return {
       focus:document.activeElement===window.r1focus,focused:[document.activeElement.tagName,document.activeElement.id,String(document.activeElement.classList)],
@@ -58,5 +60,6 @@ def export(label,focus=None):
     box = render['target']
     w,h = math.ceil(max(box[3],box[5])), math.ceil(max(box[4],box[6]))
     assert [w,h] == list(map(int,render['svg'])) == list(map(int,m.group(1,2)))
+    assert abs(render['panel'][3]-live['panel'][3])<=1, (label,live['panel'],render['panel'])
     scale = min(2, live['ratio'], 16384/w, 16384/h, (64000000/(w*h))**.5)
     assert pixels == (int(w*scale),int(h*scale)) and render['bottom'][0][-1] <= h+1

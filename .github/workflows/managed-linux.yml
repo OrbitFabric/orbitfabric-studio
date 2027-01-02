@@ -41,7 +41,7 @@ jobs:
           npm run build
           cargo build --locked --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
           test -z "$(git status --porcelain)"
-          (git log -1 --format="%H %T"; rustc -vV; pkg-config --modversion webkit2gtk-4.1; sha256sum src-tauri/target/debug/orbitfabric-studio) | tee "$D/ev/receipt.txt"
+          (git log -1 --format="%H %T"; node --version; npm --version; python --version; rustc -vV; cargo -V; pkg-config --modversion webkit2gtk-4.1; sha256sum src-tauri/target/debug/orbitfabric-studio) | tee "$D/ev/receipt.txt"
       - name: Managed projections, Capture, replay and adverse cases
         run: |
           LANG=C.UTF-8 LC_ALL=C.UTF-8 dbus-run-session -- xvfb-run -a -s '-screen 0 1672x1000x24' bash tools/test/managed/linux.sh "$D"

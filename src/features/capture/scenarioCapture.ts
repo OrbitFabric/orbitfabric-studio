@@ -49,7 +49,8 @@ export function createScenarioCaptureClone(live: HTMLElement) {
   for (const element of [target, ...target.querySelectorAll<HTMLElement>(
     '.workspace-layout, .workspace-primary, .entity-xray, .xray-scroll, .investigation-panel, .investigation-content',
   )]) {
-    Object.assign(element.style, {height: 'auto', minHeight: '0', maxHeight: 'none', overflow: 'visible', alignSelf: 'start'});
+    Object.assign(element.style, {height: 'auto', minHeight: '0', maxHeight: 'none', overflow: 'visible',
+      alignSelf: element.matches('.investigation-panel') ? 'stretch' : 'start'});
   }
   target.style.width = `${live.getBoundingClientRect().width}px`;
   target.dataset.scenarioCapture = 'true';

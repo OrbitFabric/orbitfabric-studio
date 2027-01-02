@@ -74,7 +74,9 @@ mod tests {
             assert_ne!(file.as_os_str(), canonical.as_os_str());
             if temp.as_os_str() != Path::new(base).as_os_str() && temp.as_os_str() != physical.as_os_str() {
                 let alias = temp.join(root.file_name().unwrap()).join("Case.txt");
+                assert_eq!(alias.canonicalize().unwrap(), canonical);
                 assert!(bind(&alias).is_none());
+                println!("Unbound TEMP alias {alias:?} for {canonical:?}");
             }
             assert!(bind(Path::new(&file.to_str().unwrap().replace('\\', "/"))).is_none());
             let junction = root.join("escape");
