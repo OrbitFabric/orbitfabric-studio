@@ -353,7 +353,17 @@ try:
                 rows=json.loads((dest/next(x['path'] for x in result['artifacts'] if x['id']=='scenario.accounting')).read_text())['records']
                 assert len(rows)==8 and {r['atom_id']:r['disposition'] for r in rows}=={
                     f'atom-{n:04d}':('projected' if n in (1,4,6) else 'not_projected') for n in range(1,9)}
-            else: assert not prep['sources'] and '--operation-input' not in r['argv']
+            else:
+                assert not prep['sources'] and '--operation-input' not in r['argv']
+                observed = {}
+                for artifact in result['artifacts']:
+                    file = dest/artifact['path']
+                    observed[file.name] = (file.stat().st_size, sha(file))
+                save('fprime-persisted', observed)
+                assert observed == {
+                    'OF_Commands.fppi': (164, '78a915fc66976f089233b3429c92988fbba5e32c3087657ed459a89b4dc9365b'),
+                    'OF_Telemetry.fppi': (187, 'a28c417487f71532d71f0b2aef6d6a76e172e97cb39dfceb1fc539e8e8ca22f4'),
+                }, observed
             print('RECEIPT', case, record['instance_id'], prep['operation'], r['argv'], r['result_path'],
                   a['resultSha256'], len(result['mappings']), len(result['artifacts']), flush=True)
             exact_walk(case,dest,record,a,result)

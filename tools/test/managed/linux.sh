@@ -7,7 +7,7 @@ export TAURI_WEBVIEW_AUTOMATION=true WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWA
 export NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
 scripts="$PWD/tools/test/managed/desktop"
 binary="$PWD/src-tauri/target/debug/orbitfabric-studio"
-fp=$(jq -er '.[]|select(.release_version=="0.1.3")|.manifest_path' "$D/ev/inventory.json")
+fp=$(jq -er '.[]|select(.release_version=="0.1.4")|.manifest_path' "$D/ev/inventory.json")
 c3=$(jq -er '[.[]|select(.release_version=="0.2.2")][0].manifest_path' "$D/ev/inventory.json")
 cp -R "$D/reference" "$D/disposable"
 drive() (
